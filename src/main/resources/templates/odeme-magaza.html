@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Paketler')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('odeme')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:24px;">
+
+        <!-- Başlık -->
+        <div class="card-navy" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:18px;">
+            <div style="max-width:640px;">
+                <p class="eyebrow" style="color:var(--beige);">PAKETLER</p>
+                <h1 style="margin:6px 0 8px;font-size:30px;letter-spacing:-0.6px;color:#F8F6F0;">
+                    Kredi ve Plus Paketleri
+                </h1>
+                <p style="margin:0;color:#CBD5E1;font-size:14.5px;line-height:1.55;">
+                    Kredilerini tarot, rüya, doğum haritası ve kahve falı yorumlarında kullanabilirsin. Ödemeler iyzico üzerinden alınır,
+                    kart bilgilerin bizde saklanmaz.
+                </p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+                <div th:if="${kullanici != null}" style="font-size:13px;color:#E2E8F0;">
+                    Bakiyen:
+                    <strong th:text="${kullanici.premium or kullanici.rol == 'ADMIN'} ? 'Sınırsız (Plus)' : (${kullanici.krediBakiyesi} + ' Kredi')">10 Kredi</strong>
+                </div>
+                <a th:if="${kullanici == null}" href="/login" class="btn btn-sm" style="background:#EAE3D5;color:#10213E;">
+                    Giriş Yap
+                </a>
+            </div>
+        </div>
+
+        <!-- Sepet (doluysa) -->
+        <div class="card" th:if="${not #lists.isEmpty(arsivUrunleri)}"
+             style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;border-color:#10213E;">
+            <div>
+                <p class="eyebrow">SEPETİN</p>
+                <h2 style="margin:4px 0;font-size:18px;color:var(--navy);">
+                    Sepetinde <span th:text="${#lists.size(arsivUrunleri)}">1</span> ürün var
+                </h2>
+                <p class="muted" style="margin:0;font-size:13.5px;">
+                    Sepetindekilerin tamamını tek seferde ödeyebilirsin.
+                </p>
+            </div>
+            <form method="post" action="/odeme/baslat" style="margin:0;">
+                <input type="hidden" name="paketKodu" value="ARSIV_SEPET"/>
+                <button type="submit" class="btn">Ödemeye Geç</button>
+            </form>
+        </div>
+
+        <!-- Paketler -->
+        <div class="grid-2" style="gap:18px;">
+            <div class="card" th:each="p : ${paketler}"
+                 style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;"
+                 th:styleappend="${p.premium} ? 'border:1.8px solid #10213E;' : ''">
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <span class="pill" th:text="${p.rozet}">POPÜLER</span>
+                        <span class="pill" style="background:#ECFDF3;color:#12834A;"
+                              th:text="${p.premium} ? 'Sınırsız' : (${p.kredi} + ' kredi')">50 kredi</span>
+                    </div>
+                    <h2 style="margin:2px 0 0;font-size:20px;color:var(--navy);" th:text="${p.ad}">Paket Adı</h2>
+                    <p class="muted" style="margin:0;font-size:13.5px;line-height:1.5;" th:text="${p.aciklama}">Açıklama</p>
+                </div>
+
+                <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <strong style="font-size:26px;color:var(--navy);" th:text="${#numbers.formatDecimal(p.fiyat, 1, 2)} + ' TL'">129.90 TL</strong>
+                        <div class="muted" style="font-size:11.5px;">KDV dahil</div>
+                    </div>
+
+                    <form th:if="${kullanici != null}" method="post" action="/odeme/baslat" style="margin:0;display:flex;gap:8px;align-items:center;">
+                        <input type="hidden" name="paketKodu" th:value="${p.kod}"/>
+                        <select th:unless="${p.premium}" name="adet" class="input" style="width:92px;padding:8px;">
+                            <option value="1">1 adet</option>
+                            <option value="2">2 adet</option>
+                            <option value="3">3 adet</option>
+                        </select>
+                        <button type="submit" class="btn">Satın Al</button>
+                    </form>
+
+                    <a th:if="${kullanici == null}" href="/login" class="btn btn-outline">Giriş Yapıp Satın Al</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ödeme geçmişi -->
+        <div class="card" th:if="${kullanici != null}">
+            <h3 style="margin:0 0 12px;font-size:17px;color:var(--navy);">Ödeme Geçmişin</h3>
+            <p th:if="${#lists.isEmpty(gecmisOdemeler)}" class="muted" style="font-size:13.5px;margin:0;">
+                Henüz ödemen yok.
+            </p>
+            <div th:unless="${#lists.isEmpty(gecmisOdemeler)}" style="overflow-x:auto;">
+                <table style="width:100%;border-collapse:collapse;font-size:13.5px;">
+                    <thead>
+                    <tr style="border-bottom:1.5px solid var(--border);text-align:left;color:var(--muted);font-size:11.5px;">
+                        <th style="padding:8px 6px;">Sipariş</th>
+                        <th style="padding:8px 6px;">Paket</th>
+                        <th style="padding:8px 6px;">Tutar</th>
+                        <th style="padding:8px 6px;">Durum</th>
+                        <th style="padding:8px 6px;">Ödeme No</th>
+                        <th style="padding:8px 6px;">Tarih</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${gecmisOdemeler}" style="border-bottom:1px solid var(--border);">
+                        <td style="padding:9px 6px;" th:text="'#' + ${o.id}">#1</td>
+                        <td style="padding:9px 6px;"><strong th:text="${o.paketAdi}">Paket</strong></td>
+                        <td style="padding:9px 6px;" th:text="${#numbers.formatDecimal(o.toplamTutar, 1, 2)} + ' TL'">129.90 TL</td>
+                        <td style="padding:9px 6px;">
+                            <span class="pill" style="background:#ECFDF3;color:#12834A;" th:if="${o.durum == 'BASARILI'}">BAŞARILI</span>
+                            <span class="pill" th:if="${o.durum == 'BEKLIYOR'}">BEKLİYOR</span>
+                            <span class="pill" style="background:#FEF2F2;color:#D93829;" th:if="${o.durum == 'BASARISIZ'}">BAŞARISIZ</span>
+                        </td>
+                        <td style="padding:9px 6px;font-family:monospace;font-size:12px;" th:text="${o.iyzicoPaymentId != null ? o.iyzicoPaymentId : '—'}">—</td>
+                        <td style="padding:9px 6px;" th:text="${#temporals.format(o.olusturmaZamani, 'dd.MM.yyyy HH:mm')}">26.12.2026</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

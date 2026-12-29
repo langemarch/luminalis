@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hesap ve Veri Silme')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('')}"></header>
+
+<main class="page-main">
+    <div class="container" style="max-width:480px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:16px;padding:28px;">
+            <div>
+                <p class="eyebrow">HESAP</p>
+                <h1 style="font-size:24px;font-weight:800;margin-top:4px;">Hesap ve Veri Silme</h1>
+                <p class="muted" style="font-size:13.5px;margin-top:6px;">
+                    Hesabınızı, kayıtlı notlarınızı ve analiz geçmişinizi kalıcı olarak silmek için e-posta ve şifrenizi doğrulayın. Bu işlem geri alınamaz.
+                </p>
+            </div>
+
+            <div th:if="${msgOk != null}" class="alert alert-ok" th:text="${msgOk}"></div>
+            <div th:if="${msgErr != null}" class="alert alert-err" th:text="${msgErr}"></div>
+
+            <form method="post" action="/delete-account" onsubmit="return confirm('Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Emin misiniz?');">
+                <div class="field">
+                    <label for="delEmail">E-posta Adresi</label>
+                    <input id="delEmail" name="email" type="email" class="input" required/>
+                </div>
+                <div class="field">
+                    <label for="delPass">Şifre</label>
+                    <input id="delPass" name="password" type="password" class="input" required/>
+                </div>
+                <button type="submit" class="btn btn-danger" style="width:100%;">Hesabımı Kalıcı Olarak Sil</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

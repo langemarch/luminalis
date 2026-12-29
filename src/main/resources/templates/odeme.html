@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ödeme')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('odeme')}"></header>
+
+<main class="page-main">
+    <div class="container" style="max-width:780px;display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+                <p class="eyebrow">ÖDEME</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Siparişini Tamamla</h1>
+            </div>
+            <a href="/odeme" class="btn btn-sm btn-outline">← Paketlere Dön</a>
+        </div>
+
+        <!-- Sipariş özeti -->
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <h2 style="margin:0;font-size:19px;color:var(--navy);">Sipariş Özeti</h2>
+
+            <div th:each="k : ${kalemler}" style="border-bottom:1px solid var(--border);padding-bottom:12px;">
+                <div style="font-weight:800;font-size:15.5px;color:var(--navy);margin-bottom:6px;" th:text="${k.ad}">50 Kredi</div>
+                <div style="display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:3px;">
+                    <span>Adet:</span>
+                    <span th:text="${k.adet}">1</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-bottom:3px;">
+                    <span>Birim Fiyat:</span>
+                    <span th:text="${#numbers.formatDecimal(k.birimFiyat, 1, 2)} + ' TL'">129.90 TL</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--navy);">
+                    <span>Ara Toplam:</span>
+                    <span th:text="${#numbers.formatDecimal(k.araToplam, 1, 2)} + ' TL'">129.90 TL</span>
+                </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:baseline;padding-top:4px;">
+                <strong style="font-size:18px;color:var(--navy);">Genel Toplam:</strong>
+                <strong style="font-size:22px;color:var(--navy);"
+                        th:text="${#numbers.formatDecimal(genelToplam, 1, 2)} + ' TL'">129.90 TL</strong>
+            </div>
+
+            <div th:if="${islem != null}" class="muted" style="font-size:12px;">
+                İşlem No: <span th:text="${islem.iyzicoConversationId}">LUM-XXXX</span>
+            </div>
+        </div>
+
+        <!-- iyzico ödeme formu -->
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <h2 style="margin:0;font-size:19px;color:var(--navy);">Kart ile Ödeme</h2>
+
+            <div th:if="${iyzicoForm != null}">
+                <div id="iyzipay-checkout-form" class="responsive"></div>
+                <th:block th:utext="${iyzicoForm}"></th:block>
+            </div>
+
+            <!-- iyzico anahtarı tanımlı değilse -->
+            <div th:if="${anahtarEksik}" class="alert">
+                Ödeme şu an alınamıyor. Lütfen daha sonra tekrar dene.
+            </div>
+
+            <!-- iyzico hata mesajı -->
+            <div th:if="${hata != null and !anahtarEksik}" style="background:#FEF2F2;border:1.5px solid #FECACA;border-radius:12px;padding:14px;color:#991B1B;font-size:13.5px;">
+                <strong>Ödeme başlatılamadı:</strong> <span th:text="${hata}">Hata detayı</span>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

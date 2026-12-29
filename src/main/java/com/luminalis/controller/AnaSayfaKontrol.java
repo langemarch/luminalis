@@ -48,6 +48,8 @@ public class AnaSayfaKontrol {
         model.addAttribute("seciliElement", element);
         model.addAttribute("sehirler", astrolojiMotor.tumSehirAdlari());
 
+        //github
+        
         List<AstroModul> tumBurclar = modulServis.tumModulleriGetir();
         if (!"Tümü".equalsIgnoreCase(element)) {
             tumBurclar = tumBurclar.stream()

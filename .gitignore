@@ -8,3 +8,9 @@ data/
 .env
 .env.*
 !.env.aws.example
+
+# Eclipse / Spring Tools
+bin/
+.classpath
+.project
+.settings/

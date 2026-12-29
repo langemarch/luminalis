@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Keşfet')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:26px;">
+        <section class="card-navy">
+            <p class="eyebrow">TÜM ÖZELLİKLER</p>
+            <div class="accent-bar"></div>
+            <h1 class="hero-title" style="font-size:30px;">Keşfet</h1>
+            <p class="hero-sub">
+                Astroloji, fal ve rehber sayfalarının tamamı.
+            </p>
+        </section>
+
+        <!-- Astroloji -->
+        <section style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+                <p class="eyebrow">ASTROLOJİ</p>
+                <h2 class="section-title">Harita, Burç ve Takvim</h2>
+            </div>
+            <div class="grid-3">
+                <a href="/dogum-haritasi" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/hero-moon-astrolabe.png" alt="Doğum Haritası"/></div>
+                    <h3>Doğum Haritası</h3>
+                    <p class="muted" style="font-size:13.5px;">Yükselen burcun, gezegenlerin, evlerin ve aralarındaki açılar.</p>
+                </a>
+                <a href="/kozmik-takvim" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-calendar.png" alt="Gökyüzü Takvimi"/></div>
+                    <h3>Gökyüzü Takvimi</h3>
+                    <p class="muted" style="font-size:13.5px;">Yeni ay, dolunay ve retro tarihleri, gezegenlerin bugünkü yeri.</p>
+                </a>
+                <a href="/gunes-donusu" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/hero-plus-celestial.png" alt="Güneş Dönüşü"/></div>
+                    <h3>Güneş Dönüşü</h3>
+                    <p class="muted" style="font-size:13.5px;">Önümüzdeki 12 ayda aşk, kariyer ve para için öne çıkan aylar.</p>
+                </a>
+                <a href="/yasam-donguleri" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/hero-moon-astrolabe.png" alt="Yaşam Döngüleri"/></div>
+                    <h3>Yaşam Döngüleri</h3>
+                    <p class="muted" style="font-size:13.5px;">Jüpiter, Satürn, Uranüs ve Mars şu an hayatının hangi alanında?</p>
+                </a>
+                <a href="/burclar" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-ai-guide.png" alt="Burçlar"/></div>
+                    <h3>Burç Yorumları</h3>
+                    <p class="muted" style="font-size:13.5px;">12 burç için günlük, haftalık ve aylık yorumlar.</p>
+                </a>
+                <a href="/uyum" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-synastry.png" alt="İlişki Uyumu"/></div>
+                    <h3>İlişki Uyumu</h3>
+                    <p class="muted" style="font-size:13.5px;">İki kişinin haritasını karşılaştır; aşk, tutku ve iletişim uyumunu gör.</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- Fal -->
+        <section style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+                <p class="eyebrow">FAL</p>
+                <h2 class="section-title">Fal ve Sohbet</h2>
+            </div>
+            <div class="grid-3">
+                <a href="/danisman" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-ai-guide.png" alt="Danışman"/></div>
+                    <h3>Danışman</h3>
+                    <p class="muted" style="font-size:13.5px;">Astrolog, falcı abla ya da psikolojik rehberle sohbet et.</p>
+                </a>
+                <a href="/fal?tab=coffee" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-coffee.png" alt="Kahve Falı"/></div>
+                    <h3>Kahve Falı</h3>
+                    <p class="muted" style="font-size:13.5px;">Fincanının ve istersen tabağının fotoğrafını yükle, yorumlansın.</p>
+                </a>
+                <a href="/fal?tab=tarot" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/hero-tarot-fan.png" alt="Tarot"/></div>
+                    <h3>Tarot, Rüya ve Rünler</h3>
+                    <p class="muted" style="font-size:13.5px;">Tarot açılımı yap, rüyanı yorumlat ya da rün taşı çek.</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- Rehber -->
+        <section style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+                <p class="eyebrow">REHBER</p>
+                <h2 class="section-title">Kişisel Sayfalar ve Sözlük</h2>
+            </div>
+            <div class="grid-3">
+                <a href="/enerji-profili" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-numerology.png" alt="Enerji Profili"/></div>
+                    <h3>Human Design ve Biyoritim</h3>
+                    <p class="muted" style="font-size:13.5px;">Enerji tipin ve önümüzdeki 7 günün ritmi.</p>
+                </a>
+                <a href="/numeroloji" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-numerology.png" alt="Numeroloji"/></div>
+                    <h3>Numeroloji</h3>
+                    <p class="muted" style="font-size:13.5px;">Doğum tarihin ve isminden çıkan sayılar ve anlamları.</p>
+                </a>
+                <a href="/ritueller" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-dream.png" alt="Ritüeller"/></div>
+                    <h3>Ay Ritüelleri ve Nefes</h3>
+                    <p class="muted" style="font-size:13.5px;">Bugünkü Ay evresine uygun kısa bir ritüel ve nefes egzersizi.</p>
+                </a>
+                <a href="/melek-sayilari" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/hero-plus-celestial.png" alt="Melek Sayıları"/></div>
+                    <h3>Melek Sayıları</h3>
+                    <p class="muted" style="font-size:13.5px;">111, 222, 777 gibi sık gördüğün sayıların anlamları.</p>
+                </a>
+                <a href="/sozluk" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/tile-calendar.png" alt="Astroloji Sözlüğü"/></div>
+                    <h3>Astroloji Sözlüğü</h3>
+                    <p class="muted" style="font-size:13.5px;">Gezegenler, evler, açılar ve sık geçen terimler.</p>
+                </a>
+                <a href="/profil" class="card feature-card">
+                    <div class="illust-tile"><img src="/images/brand-mark.png" alt="Profilim"/></div>
+                    <h3>Profilim</h3>
+                    <p class="muted" style="font-size:13.5px;">Doğum bilgilerini kaydet, sayfalar sana göre açılsın.</p>
+                </a>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

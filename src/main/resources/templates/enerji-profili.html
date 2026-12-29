@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Human Design ve Biyoritim')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">ENERJİ PROFİLİ</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Human Design ve Biyoritim</h1>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input type="date" id="epDate" class="input" style="width:auto;" onchange="renderAll()"/>
+                <a href="/profil" class="btn btn-sm btn-outline">Profilim</a>
+            </div>
+        </div>
+
+        <!-- Enerji tipi -->
+        <div class="card-navy">
+            <span class="eyebrow">ENERJİ TİPİN</span>
+            <div class="accent-bar"></div>
+            <h2 id="hdType" style="font-size:30px;color:#F8F6F0;">—</h2>
+            <p id="hdSummary" style="color:#E2E8F0;font-size:15px;line-height:1.72;margin-top:10px;max-width:760px;"></p>
+            <div id="hdStrengths" class="sky-strip" style="margin-top:16px;"></div>
+        </div>
+
+        <div class="grid-3" id="hdDetails"></div>
+
+        <!-- Biyoritim -->
+        <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                    <p class="eyebrow">BİYORİTİM</p>
+                    <h2 style="font-size:20px;margin-top:4px;">Önümüzdeki 7 Gün</h2>
+                </div>
+                <span class="pill" id="bioTodayAvg">Bugün Ortalama: —</span>
+            </div>
+            <div id="bioGrid" class="grid-3"></div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const L = window.Luminalis;
+const prof = L.getProfile();
+document.getElementById("epDate").value = prof.birthDate || "1996-05-05";
+
+function renderAll() {
+    const bDate = document.getElementById("epDate").value || "1996-05-05";
+    const sign = L.signFromDate(bDate);
+    const hd = L.getHumanDesign(bDate, sign.id);
+
+    document.getElementById("hdType").textContent = `${hd.type} (${hd.profile})`;
+    document.getElementById("hdSummary").textContent = hd.summary;
+    document.getElementById("hdStrengths").innerHTML = hd.strengths.map(s => `<span class="sky-pill">${s}</span>`).join("");
+
+    document.getElementById("hdDetails").innerHTML = [
+        { k: "STRATEJİN", v: hd.strategy },
+        { k: "NASIL KARAR VERMELİSİN", v: hd.authority },
+        { k: "İYİ VE KÖTÜ GÜN İŞARETİN", v: `İyi: ${hd.signature} · Kötü: ${hd.notSelfTheme}` }
+    ].map(x => `
+        <div class="card">
+            <p class="eyebrow">${x.k}</p>
+            <h3 style="font-size:16.5px;margin-top:8px;">${x.v}</h3>
+        </div>`).join("");
+
+    const series = L.getBiorhythm(bDate, 7);
+    document.getElementById("bioTodayAvg").textContent = `Bugün Ortalama: %${series[0].average}`;
+    document.getElementById("bioGrid").innerHTML = series.map((day, i) => `
+        <div class="card-soft" style="display:flex;flex-direction:column;gap:8px;${i === 0 ? 'border:1.5px solid var(--navy);' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:15.5px;color:var(--navy);">${day.label}</strong>
+                <span class="pill">Ort. %${day.average}</span>
+            </div>
+            <div class="score-row" style="margin:0;">
+                <div class="score-head"><span>Fiziksel</span><span>%${day.physical}</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${day.physical}%"></div></div>
+            </div>
+            <div class="score-row" style="margin:0;">
+                <div class="score-head"><span>Duygusal</span><span>%${day.emotional}</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${day.emotional}%"></div></div>
+            </div>
+            <div class="score-row" style="margin:0;">
+                <div class="score-head"><span>Zihinsel</span><span>%${day.intellectual}</span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${day.intellectual}%"></div></div>
+            </div>
+        </div>`).join("");
+}
+
+renderAll();
+</script>
+</body>
+</html>

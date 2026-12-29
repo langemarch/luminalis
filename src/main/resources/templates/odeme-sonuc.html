@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ödeme Sonucu')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('odeme')}"></header>
+
+<main class="page-main">
+    <div class="container" style="max-width:640px;">
+        <div class="card" style="text-align:center;padding:34px 28px;display:flex;flex-direction:column;align-items:center;gap:14px;">
+
+            <th:block th:if="${basarili}">
+                <div style="width:62px;height:62px;border-radius:50%;background:#ECFDF3;border:2px solid #12834A;display:grid;place-items:center;font-size:28px;color:#12834A;">
+                    ✓
+                </div>
+                <p class="eyebrow" style="color:#12834A;">ÖDEME ALINDI</p>
+                <h1 style="margin:0;font-size:26px;color:var(--navy);">Teşekkürler</h1>
+                <p class="muted" style="margin:0;font-size:14.5px;max-width:460px;">
+                    <strong th:text="${islem.paketAdi}">Paket</strong> hesabına eklendi.
+                </p>
+
+                <div style="width:100%;background:#F8F6F0;border:1px solid var(--border);border-radius:12px;padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:6px;font-size:13.5px;margin-top:6px;">
+                    <div style="display:flex;justify-content:space-between;">
+                        <span class="muted">Sipariş No:</span>
+                        <strong th:text="'#' + ${islem.id}">#1</strong>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;">
+                        <span class="muted">Ödeme No:</span>
+                        <code th:text="${islem.iyzicoPaymentId}">12345678</code>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;">
+                        <span class="muted">Ödenen Tutar:</span>
+                        <strong th:text="${#numbers.formatDecimal(islem.toplamTutar, 1, 2)} + ' TL'">129.90 TL</strong>
+                    </div>
+                    <div th:if="${kullanici != null}" style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;margin-top:4px;">
+                        <span class="muted">Yeni bakiyen:</span>
+                        <strong style="color:#12834A;"
+                                th:text="${kullanici.premium} ? 'Luminalis Plus' : (${kullanici.krediBakiyesi} + ' kredi')">60 kredi</strong>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+                    <a href="/profil" class="btn">Profilim</a>
+                    <a href="/fal" class="btn btn-outline">Fal Baktır</a>
+                </div>
+            </th:block>
+
+            <th:block th:unless="${basarili}">
+                <div style="width:62px;height:62px;border-radius:50%;background:#FEF2F2;border:2px solid #D93829;display:grid;place-items:center;font-size:28px;color:#D93829;">
+                    ✕
+                </div>
+                <p class="eyebrow" style="color:#D93829;">ÖDEME TAMAMLANAMADI</p>
+                <h1 style="margin:0;font-size:24px;color:var(--navy);">Ödeme Onaylanamadı</h1>
+                <p class="muted" style="margin:0;font-size:14px;"
+                   th:text="${hata != null ? hata : (islem != null and islem.hataMesaji != null ? islem.hataMesaji : 'Kart doğrulaması tamamlanmadı veya işlem iptal edildi.')}">
+                    İşlem başarısız oldu.
+                </p>
+                <div style="display:flex;gap:10px;margin-top:8px;">
+                    <a href="/odeme" class="btn">Tekrar Dene</a>
+                    <a href="/" class="btn btn-outline">Ana Sayfa</a>
+                </div>
+            </th:block>
+
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Geçmiş Okumalarım')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('profil')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">HESABIM</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Geçmiş Okumalarım</h1>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a href="/fal" class="btn btn-sm">Yeni Fal</a>
+                <a href="/profil" class="btn btn-sm btn-outline">Profilim</a>
+            </div>
+        </div>
+
+        <div class="chip-row" id="histFilters">
+            <button type="button" class="chip active" onclick="setFilter('all', this)">Tümü</button>
+            <button type="button" class="chip" onclick="setFilter('coffee', this)">Kahve Falı</button>
+            <button type="button" class="chip" onclick="setFilter('tarot', this)">Tarot</button>
+            <button type="button" class="chip" onclick="setFilter('dream', this)">Rüya</button>
+            <button type="button" class="chip" onclick="setFilter('runes', this)">Rünler</button>
+            <button type="button" class="chip" onclick="setFilter('natal', this)">Doğum Haritası</button>
+            <button type="button" class="chip" onclick="setFilter('numerology', this)">Numeroloji</button>
+        </div>
+
+        <div id="histList" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card"><p class="muted">Yükleniyor...</p></div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const TYPE_LABELS = {
+    coffee: "Kahve Falı", tarot: "Tarot", dream: "Rüya Tabiri",
+    runes: "İskandinav Rünleri", natal: "Doğum Haritası",
+    "solar-return": "Güneş Dönüşü", "life-cycles": "Yaşam Döngüleri",
+    numerology: "Numeroloji", compatibility: "İlişki Uyumu"
+};
+
+let allReadings = [];
+let curFilter = "all";
+
+function setFilter(f, btn) {
+    curFilter = f;
+    document.querySelectorAll("#histFilters .chip").forEach(c => c.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderList();
+}
+
+async function loadHistory() {
+    const box = document.getElementById("histList");
+    try {
+        const res = await fetch("/api/readings");
+        if (res.status === 401) {
+            box.innerHTML = `
+                <div class="card" style="display:flex;flex-direction:column;gap:12px;align-items:flex-start;">
+                    <h2 style="font-size:19px;">Geçmişini görmek için giriş yap</h2>
+                    <p class="muted" style="font-size:14px;">Giriş yaptığında aldığın yorumlar hesabına kaydedilir. Aynı hesapla mobil uygulamada da görebilirsin.</p>
+                    <div style="display:flex;gap:10px;">
+                        <a href="/login" class="btn btn-sm">Giriş Yap</a>
+                        <a href="/kayit" class="btn btn-sm btn-outline">Üye Ol</a>
+                    </div>
+                </div>`;
+            return;
+        }
+        allReadings = await res.json();
+        renderList();
+    } catch (e) {
+        box.innerHTML = `<div class="card"><p class="muted">Kayıtlar yüklenemedi, sayfayı yenile.</p></div>`;
+    }
+}
+
+function renderList() {
+    const box = document.getElementById("histList");
+    const filtered = allReadings.filter(r => curFilter === "all" || r.type === curFilter);
+    if (!filtered.length) {
+        box.innerHTML = `
+            <div class="card">
+                <p class="muted" style="font-size:14px;">Burada henüz kayıt yok. Aldığın yorumlar bu sayfada listelenir.</p>
+            </div>`;
+        return;
+    }
+    const esc = window.Luminalis.esc;
+    box.innerHTML = filtered.map(r => `
+        <article class="card" style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <span class="pill">${esc(TYPE_LABELS[r.type] || r.type)}</span>
+                    <span class="muted" style="font-size:12.5px;">${esc((r.createdAt || '').slice(0, 16).replace('T', ' '))}</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" onclick="deleteReading('${esc(r.id)}')">Sil</button>
+            </div>
+            <h2 style="font-size:18px;">${esc(r.title)}</h2>
+            <p style="white-space:pre-line;font-size:14.5px;color:var(--text-secondary);line-height:1.7;">${esc(r.content)}</p>
+        </article>`).join("");
+}
+
+async function deleteReading(id) {
+    if (!confirm("Bu kayıt silinsin mi?")) return;
+    await fetch(`/api/readings/${id}`, { method: "DELETE" });
+    allReadings = allReadings.filter(r => String(r.id) !== String(id));
+    renderList();
+}
+
+loadHistory();
+</script>
+</body>
+</html>

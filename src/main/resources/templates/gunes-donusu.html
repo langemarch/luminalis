@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Güneş Dönüşü')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">ÖNÜMÜZDEKİ 12 AY</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Güneş Dönüşü</h1>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a href="/profil" class="btn btn-sm btn-outline">Doğum Bilgimi Güncelle</a>
+                <button type="button" class="btn btn-sm" id="srAiBtn" onclick="askSolarAi()">Yıllık Yorum Al</button>
+            </div>
+        </div>
+
+        <!-- Öne çıkan aylar -->
+        <div class="grid-3" id="srPeaks"></div>
+
+        <!-- 12 ay -->
+        <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                    <p class="eyebrow">AY AY</p>
+                    <h2 style="font-size:20px;margin-top:4px;" id="srSubtitle">Aşk, Kariyer ve Para</h2>
+                </div>
+                <span class="pill" id="srProfilePill">Boğa · İstanbul</span>
+            </div>
+            <div id="srMonthsGrid" class="grid-3"></div>
+        </div>
+
+        <!-- Yıllık yorum -->
+        <div id="srAiBox" class="card-navy" style="display:none;">
+            <span class="eyebrow">YILLIK YORUMUN</span>
+            <div class="accent-bar"></div>
+            <p id="srAiText" style="white-space:pre-line;line-height:1.78;color:#F8F6F0;font-size:15px;"></p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const L = window.Luminalis;
+const prof = L.getProfile();
+const sunMeta = L.signById(prof.sunSign);
+document.getElementById("srProfilePill").textContent = `${sunMeta.name} · ${prof.birthDate} · ${prof.birthPlace}`;
+
+const monthsData = [];
+const now = new Date();
+const baseSeed = L.hashStr(`sr-${prof.birthDate}-${sunMeta.id}`);
+
+for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 15);
+    const yr = d.getFullYear();
+    const mIdx = d.getMonth();
+    const h = L.hashStr(`${baseSeed}-${yr}-${mIdx}`);
+    const love = 54 + (h % 41);
+    const career = 52 + (Math.floor(h / 13) % 43);
+    const finance = 50 + (Math.floor(h / 29) % 44);
+    const overall = Math.round((love + career + finance) / 3);
+    const best = love >= career && love >= finance ? "Aşk" : (career >= love && career >= finance ? "Kariyer" : "Para");
+    const note = overall >= 78
+        ? `Yılın iyi aylarından. ${best} tarafında fırsat çıkabilir.`
+        : (overall >= 65
+            ? `Dengeli bir ay. ${best} tarafında planlı gitmek işe yarar.`
+            : `Yavaş bir ay. Acele etme, eldeki işleri toparla.`);
+    monthsData.push({ label: `${L.MONTHS_TR[mIdx]} ${yr}`, love, career, finance, overall, best, note });
+}
+
+const peakLove = [...monthsData].sort((a, b) => b.love - a.love)[0];
+const peakCareer = [...monthsData].sort((a, b) => b.career - a.career)[0];
+const peakFinance = [...monthsData].sort((a, b) => b.finance - a.finance)[0];
+
+document.getElementById("srPeaks").innerHTML = [
+    { label: "AŞK İÇİN EN İYİ AY", val: peakLove.label, sub: `Puan: %${peakLove.love}` },
+    { label: "KARİYER İÇİN EN İYİ AY", val: peakCareer.label, sub: `Puan: %${peakCareer.career}` },
+    { label: "PARA İÇİN EN İYİ AY", val: peakFinance.label, sub: `Puan: %${peakFinance.finance}` }
+].map(k => `
+    <div class="card">
+        <p class="eyebrow">${k.label}</p>
+        <h2 style="font-size:23px;font-weight:900;margin-top:6px;">${k.val}</h2>
+        <p class="muted" style="font-size:13px;margin-top:3px;">${k.sub}</p>
+    </div>`).join("");
+
+document.getElementById("srMonthsGrid").innerHTML = monthsData.map(m => `
+    <div class="card-soft" style="display:flex;flex-direction:column;gap:9px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:16px;color:var(--navy);">${m.label}</strong>
+            <span class="pill">%${m.overall}</span>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--muted);">${m.best.toLocaleUpperCase("tr-TR")}</div>
+        <div class="score-row" style="margin:0;">
+            <div class="score-head"><span>Aşk</span><span>%${m.love}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${m.love}%"></div></div>
+        </div>
+        <div class="score-row" style="margin:0;">
+            <div class="score-head"><span>Kariyer</span><span>%${m.career}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${m.career}%"></div></div>
+        </div>
+        <div class="score-row" style="margin:0;">
+            <div class="score-head"><span>Para</span><span>%${m.finance}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${m.finance}%"></div></div>
+        </div>
+        <p class="muted" style="font-size:12.5px;margin-top:2px;">${m.note}</p>
+    </div>`).join("");
+
+async function askSolarAi() {
+    const btn = document.getElementById("srAiBtn");
+    btn.disabled = true;
+    btn.textContent = "Yorumlanıyor...";
+    try {
+        const res = await fetch("/api/ai/solar-return", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                sunSign: sunMeta.name,
+                birthDate: prof.birthDate,
+                birthPlace: prof.birthPlace,
+                peakLove: peakLove.label,
+                peakCareer: peakCareer.label,
+                peakFinance: peakFinance.label
+            })
+        });
+        const d = await res.json();
+        document.getElementById("srAiText").textContent = d.interpretation || d.detail || "Yorum alınamadı.";
+        document.getElementById("srAiBox").style.display = "block";
+        document.getElementById("srAiBox").scrollIntoView({ behavior: "smooth" });
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Yıllık Yorum Al";
+    }
+}
+</script>
+</body>
+</html>

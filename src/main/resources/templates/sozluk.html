@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Astroloji Sözlüğü')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">TERİMLER</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Astroloji Sözlüğü</h1>
+            </div>
+            <input id="glossSearch" class="input" style="max-width:300px;" placeholder="Terim, gezegen veya ev ara..." oninput="renderGlossary()"/>
+        </div>
+
+        <div class="chip-row" id="glossTabs"></div>
+        <div id="glossGrid" class="grid-2"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const CATS = [
+    { id: "all", label: "Tümü" },
+    { id: "planet", label: "Gezegenler" },
+    { id: "house", label: "12 Ev" },
+    { id: "aspect", label: "Açılar" },
+    { id: "core", label: "Temel Kavramlar" }
+];
+
+const ENTRIES = [
+    { cat: "planet", term: "Güneş", sub: "Gezegen · Kimlik", desc: "Burcun dediğimiz şey, doğduğun gün Güneş'in bulunduğu burçtur.", life: "Karakterini ve seni neyin mutlu ettiğini anlatır.", shadow: "Kibir ya da kendini geri çekme." },
+    { cat: "planet", term: "Ay", sub: "Gezegen · Duygular", desc: "Duygularını nasıl yaşadığını gösterir. Yaklaşık iki buçuk günde bir burç değiştirir.", life: "Evde ve yakınlarınla nasıl olduğunu anlatır.", shadow: "Çabuk kırılmak, geçmişe takılmak." },
+    { cat: "planet", term: "Merkür", sub: "Gezegen · İletişim", desc: "Düşünme, konuşma ve öğrenme biçimin.", life: "Nasıl konuştuğunu, nasıl öğrendiğini gösterir.", shadow: "Fazla düşünmek, dağılmak." },
+    { cat: "planet", term: "Venüs", sub: "Gezegen · Aşk ve para", desc: "Neyi sevdiğini ve sevgini nasıl gösterdiğini anlatır.", life: "Aşk hayatın, zevklerin ve harcama alışkanlığın.", shadow: "Onay beklemek, hayır diyememek." },
+    { cat: "planet", term: "Mars", sub: "Gezegen · Hareket", desc: "İstediğin şey için nasıl mücadele ettiğini gösterir.", life: "Enerjin, cesaretin ve öfken.", shadow: "Sabırsızlık." },
+    { cat: "planet", term: "Jüpiter", sub: "Gezegen · Şans", desc: "İşlerin kolay yürüdüğü alanı gösterir. Bir burçta yaklaşık bir yıl kalır.", life: "Şans, eğitim ve uzun yolculuklar.", shadow: "Abartmak, kendine fazla güvenmek." },
+    { cat: "planet", term: "Satürn", sub: "Gezegen · Sorumluluk", desc: "Emek isteyen, zamanla öğrendiğin konuları gösterir. Zodyağı yaklaşık 29 yılda dolaşır.", life: "Zorlandığın ama sonunda en iyi olduğun alan.", shadow: "Kendine karşı fazla sert olmak." },
+    { cat: "planet", term: "Uranüs", sub: "Gezegen · Yenilik", desc: "Ani değişiklikleri ve farklı olmayı temsil eder.", life: "Kendi bildiğini yaptığın alan.", shadow: "Düzensizlik, ani kopuşlar." },
+    { cat: "planet", term: "Neptün", sub: "Gezegen · Hayal", desc: "Rüyaları, sanatı ve hayal gücünü temsil eder.", life: "Neyden ilham aldığını gösterir.", shadow: "Gerçekten kaçmak." },
+    { cat: "planet", term: "Plüton", sub: "Gezegen · Değişim", desc: "Büyük bitişleri ve yeniden başlamaları temsil eder.", life: "Hayatında en çok değiştiğin alan.", shadow: "Her şeyi kontrol etmek istemek." },
+    { cat: "house", term: "1. Ev (Yükselen / ASC)", sub: "Ev · Dış görünüş", desc: "Doğduğun anda doğu ufkunda yükselen burçla başlar.", life: "İnsanların seni ilk gördüğünde ne düşündüğü.", shadow: "Görünüşe fazla takılmak." },
+    { cat: "house", term: "2. Ev", sub: "Ev · Para", desc: "Kazancın ve sahip olduklarınla ilgilidir.", life: "Parayı nasıl kazandığın ve harcadığın.", shadow: "Kendini parayla ölçmek." },
+    { cat: "house", term: "4. Ev (IC)", sub: "Ev · Aile", desc: "Ailen, evin ve çocukluğunla ilgilidir.", life: "Nerede ve kiminle rahat ettiğin.", shadow: "Aile sorunlarını taşımaya devam etmek." },
+    { cat: "house", term: "5. Ev", sub: "Ev · Aşk ve eğlence", desc: "Flört, hobi, oyun ve çocuklarla ilgilidir.", life: "Eğlenmek için ne yaptığın.", shadow: "Çabuk sıkılmak." },
+    { cat: "house", term: "7. Ev (DSC)", sub: "Ev · İlişkiler", desc: "Evlilik, ortaklık ve ikili ilişkilerle ilgilidir.", life: "Nasıl birini aradığın.", shadow: "Her şeyi karşındakinden beklemek." },
+    { cat: "house", term: "10. Ev (MC)", sub: "Ev · Meslek", desc: "İşin ve toplumdaki yerinle ilgilidir.", life: "Hangi işte başarılı olabileceğin.", shadow: "İş yüzünden özel hayatı ihmal etmek." },
+    { cat: "aspect", term: "Kavuşum (0°)", sub: "Açı · Yan yana", desc: "İki gezegenin aynı yerde ya da çok yakın durması.", life: "İki gezegenin özellikleri birbirine karışır ve öne çıkar.", shadow: "İkisini birbirinden ayırmakta zorlanmak." },
+    { cat: "aspect", term: "Üçgen (120°)", sub: "Açı · Kolay", desc: "İki gezegen arasında 120 derece olması. Uyumlu sayılır.", life: "Sana kolay gelen, doğuştan yapabildiğin şeyler.", shadow: "Kolay geldiği için üstüne düşmemek." },
+    { cat: "aspect", term: "Kare (90°)", sub: "Açı · Zor", desc: "İki gezegen arasında 90 derece olması. Zorlayıcı sayılır.", life: "Seni zorlayan ama harekete geçiren konular.", shadow: "İnat, iç sıkıntısı." },
+    { cat: "aspect", term: "Karşıt (180°)", sub: "Açı · Karşı karşıya", desc: "İki gezegenin haritada tam karşı karşıya durması.", life: "İki farklı istek arasında orta yolu bulmak.", shadow: "İki uç arasında gidip gelmek." },
+    { cat: "core", term: "Retro", sub: "Kavram · Geri hareket", desc: "Bir gezegenin Dünya'dan bakınca geri gidiyormuş gibi görünmesi. Gerçekte geri gitmez.", life: "Eski işleri toparlamak ve kontrol etmek için kullanılır.", shadow: "Acele imza atmak, acele karar vermek." },
+    { cat: "core", term: "Güneş Dönüşü", sub: "Kavram · Doğum günü haritası", desc: "Güneş'in her yıl doğduğun andaki yerine geri gelmesi.", life: "Bir doğum gününden diğerine kadar olan yılı yorumlamak için kullanılır.", shadow: "Yorumu kesin kader sanmak." },
+    { cat: "core", term: "Sinastri", sub: "Kavram · İki kişinin haritası", desc: "İki kişinin haritasını üst üste koyup aradaki açılara bakmak.", life: "Aşk ve arkadaşlık uyumunu yorumlamak için kullanılır.", shadow: "Tek bir kötü açıya bakıp karar vermek." }
+];
+
+let activeCat = "all";
+
+function renderTabs() {
+    document.getElementById("glossTabs").innerHTML = CATS.map(c =>
+        `<button type="button" class="chip ${c.id === activeCat ? 'active' : ''}" onclick="setCat('${c.id}')">${c.label}</button>`
+    ).join("");
+}
+
+function setCat(id) { activeCat = id; renderTabs(); renderGlossary(); }
+
+function renderGlossary() {
+    const q = (document.getElementById("glossSearch").value || "").trim().toLocaleLowerCase("tr-TR");
+    const list = ENTRIES.filter(e =>
+        (activeCat === "all" || e.cat === activeCat) &&
+        (!q || e.term.toLocaleLowerCase("tr-TR").includes(q) || e.desc.toLocaleLowerCase("tr-TR").includes(q) || e.life.toLocaleLowerCase("tr-TR").includes(q))
+    );
+    document.getElementById("glossGrid").innerHTML = list.map(e => `
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+            <span class="eyebrow">${e.sub.toLocaleUpperCase("tr-TR")}</span>
+            <h2 style="font-size:19px;">${e.term}</h2>
+            <p style="font-size:14px;color:var(--text-secondary);line-height:1.65;">${e.desc}</p>
+            <div class="card-soft" style="padding:12px 14px;display:flex;flex-direction:column;gap:5px;font-size:13px;">
+                <div><strong>Hayatta:</strong> ${e.life}</div>
+                <div class="muted"><strong>Zor yanı:</strong> ${e.shadow}</div>
+            </div>
+        </div>`).join("") || `<div class="card"><p class="muted">Aramana uygun terim bulunamadı.</p></div>`;
+}
+
+renderTabs();
+renderGlossary();
+</script>
+</body>
+</html>

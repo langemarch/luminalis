@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Melek Sayıları')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">SAYILARIN ANLAMI</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Melek Sayıları</h1>
+            </div>
+            <input id="angelSearch" class="input" style="max-width:280px;" placeholder="Sayı ara (ör. 1111)" oninput="renderAngels()"/>
+        </div>
+
+        <!-- Seçili sayı -->
+        <div id="angelFeatured" class="card-navy"></div>
+
+        <!-- Tüm sayılar -->
+        <div id="angelGrid" class="grid-3"></div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const L = window.Luminalis;
+let selectedNum = "1111";
+
+function selectAngel(num) {
+    selectedNum = num;
+    const item = L.ANGEL_NUMBERS.find(x => x.number === num) || L.ANGEL_NUMBERS[0];
+    document.getElementById("angelFeatured").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+            <div style="flex:1;min-width:260px;">
+                <span class="eyebrow">${item.theme.toLocaleUpperCase("tr-TR")} · SEÇİLİ SAYI</span>
+                <div class="accent-bar"></div>
+                <h2 style="font-size:28px;color:#F8F6F0;">${item.number}: ${item.title}</h2>
+                <p style="color:#E2E8F0;font-size:15px;line-height:1.72;margin-top:8px;">${item.meaning}</p>
+            </div>
+            <div style="min-width:110px;padding:18px 22px;border-radius:18px;background:rgba(234,227,213,0.14);text-align:center;">
+                <div style="font-size:34px;font-weight:900;color:#EAE3D5;letter-spacing:-1px;">${item.number}</div>
+                <div style="font-size:11px;color:#CBD5E1;font-weight:700;margin-top:2px;">İŞARET</div>
+            </div>
+        </div>
+        <div class="grid-3" style="margin-top:18px;">
+            <div style="background:rgba(248,246,240,0.08);border-radius:12px;padding:14px;">
+                <div class="eyebrow" style="margin-bottom:4px;">AŞK</div>
+                <p style="font-size:13.5px;color:#F8F6F0;">${item.love}</p>
+            </div>
+            <div style="background:rgba(248,246,240,0.08);border-radius:12px;padding:14px;">
+                <div class="eyebrow" style="margin-bottom:4px;">KARİYER</div>
+                <p style="font-size:13.5px;color:#F8F6F0;">${item.career}</p>
+            </div>
+            <div style="background:rgba(234,227,213,0.14);border-radius:12px;padding:14px;">
+                <div class="eyebrow" style="margin-bottom:4px;">OLUMLAMA</div>
+                <p style="font-size:13.5px;color:#F8F6F0;font-weight:700;">“${item.affirmation}”</p>
+            </div>
+        </div>`;
+    renderAngels();
+}
+
+function renderAngels() {
+    const q = (document.getElementById("angelSearch").value || "").trim().toLocaleLowerCase("tr-TR");
+    const list = L.ANGEL_NUMBERS.filter(x =>
+        !q || x.number.includes(q) || x.title.toLocaleLowerCase("tr-TR").includes(q)
+        || x.theme.toLocaleLowerCase("tr-TR").includes(q) || x.meaning.toLocaleLowerCase("tr-TR").includes(q)
+    );
+    document.getElementById("angelGrid").innerHTML = list.map(x => `
+        <button type="button" onclick="selectAngel('${x.number}')" class="card feature-card" style="text-align:left;cursor:pointer;${x.number === selectedNum ? 'border-color:var(--navy);box-shadow:var(--shadow-md);' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:24px;font-weight:900;color:var(--navy);letter-spacing:-0.8px;">${x.number}</span>
+                <span class="pill">${x.theme}</span>
+            </div>
+            <strong style="font-size:15.5px;color:var(--navy);">${x.title}</strong>
+            <p class="muted" style="font-size:13px;">${x.meaning}</p>
+        </button>`).join("");
+}
+
+selectAngel("1111");
+</script>
+</body>
+</html>

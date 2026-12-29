@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${pageTitle} + ' | Luminalis'">Luminalis</title>
+    <link rel="icon" type="image/png" href="/images/brand-favicon.png"/>
+    <link rel="stylesheet" href="/css/site.css"/>
+    <meta name="oturum" th:if="${kullaniciEmail != null}" th:content="${kullaniciEmail}"/>
+    <script src="/js/luminalis-core.js"></script>
+</head>
+<body>
+
+<header th:fragment="navbar(activePage)" class="navbar" id="siteNavbar">
+    <div class="navbar-inner">
+        <a href="/" class="brand-lockup">
+            <img src="/images/brand-mark.png" alt="Luminalis LM"/>
+            <span>Luminalis</span>
+        </a>
+
+        <button class="nav-toggle" type="button" onclick="document.getElementById('siteNavbar').classList.toggle('open')">
+            Menü
+        </button>
+
+        <nav class="nav-links">
+            <a href="/" class="nav-link" th:classappend="${activePage == 'home'} ? ' active' : ''">Ana Sayfa</a>
+            <a href="/burclar" class="nav-link" th:classappend="${activePage == 'burclar'} ? ' active' : ''">Burçlar</a>
+            <a href="/dogum-haritasi" class="nav-link" th:classappend="${activePage == 'harita'} ? ' active' : ''">Doğum Haritası</a>
+            <a href="/fal" class="nav-link" th:classappend="${activePage == 'fal'} ? ' active' : ''">Fal</a>
+            <a href="/uyum" class="nav-link" th:classappend="${activePage == 'uyum'} ? ' active' : ''">Uyum</a>
+            <a href="/danisman" class="nav-link" th:classappend="${activePage == 'danisman'} ? ' active' : ''">Danışman</a>
+            <a href="/kesfet" class="nav-link" th:classappend="${activePage == 'kesfet'} ? ' active' : ''">Keşfet</a>
+            <a href="/odeme" class="nav-link" th:classappend="${activePage == 'odeme'} ? ' active' : ''">Paketler</a>
+        </nav>
+
+        <div class="nav-actions">
+            <a href="/profil" class="btn btn-sm btn-outline" th:classappend="${activePage == 'profil'} ? ' active' : ''">Profilim</a>
+            <th:block th:if="${kullaniciEmail != null}">
+                <a th:if="${kullaniciRol == 'ADMIN'}" href="/admin" class="btn btn-sm btn-outline">Yönetim</a>
+                <form th:action="@{/logout}" method="post" style="margin:0;">
+                    <button type="submit" class="btn btn-sm">Çıkış</button>
+                </form>
+            </th:block>
+            <th:block th:if="${kullaniciEmail == null}">
+                <a href="/login" class="btn btn-sm">Giriş Yap</a>
+            </th:block>
+        </div>
+    </div>
+</header>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="container">
+        <div class="footer-grid" style="grid-template-columns:1.4fr 1fr 1fr 1fr;">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <a href="/" class="brand-lockup">
+                    <img src="/images/brand-mark.png" alt="Luminalis LM"/>
+                    <span>Luminalis</span>
+                </a>
+                <p class="muted" style="font-size:13.5px;max-width:340px;">
+                    Doğum haritası, burç yorumları, tarot ve kahve falı. Yazılı yorumlar yapay zekâ desteğiyle hazırlanır.
+                </p>
+            </div>
+            <div>
+                <p class="eyebrow" style="margin-bottom:10px;">ASTROLOJİ VE FAL</p>
+                <div class="footer-links">
+                    <a href="/burclar">Burç Yorumları</a>
+                    <a href="/dogum-haritasi">Doğum Haritası</a>
+                    <a href="/kozmik-takvim">Gökyüzü Takvimi</a>
+                    <a href="/fal">Tarot, Rün ve Kahve Falı</a>
+                    <a href="/uyum">İlişki Uyumu</a>
+                    <a href="/danisman">Danışman</a>
+                </div>
+            </div>
+            <div>
+                <p class="eyebrow" style="margin-bottom:10px;">KEŞFET</p>
+                <div class="footer-links">
+                    <a href="/gunes-donusu">Güneş Dönüşü</a>
+                    <a href="/yasam-donguleri">Yaşam Döngüleri</a>
+                    <a href="/enerji-profili">Human Design ve Biyoritim</a>
+                    <a href="/numeroloji">Numeroloji</a>
+                    <a href="/ritueller">Ay Ritüelleri</a>
+                    <a href="/melek-sayilari">Melek Sayıları</a>
+                </div>
+            </div>
+            <div>
+                <p class="eyebrow" style="margin-bottom:10px;">HESAP VE YASAL</p>
+                <div class="footer-links">
+                    <a href="/profil">Profilim</a>
+                    <a href="/odeme">Kredi ve Plus Paketleri</a>
+                    <a href="/gecmis">Geçmiş Okumalarım</a>
+                    <a href="/gunluk">Notlarım</a>
+                    <a href="/sozluk">Astroloji Sözlüğü</a>
+                    <a href="/privacy">Gizlilik Politikası</a>
+                    <a href="/terms">Kullanım Koşulları</a>
+                    <a href="/delete-account">Hesap ve Veri Silme</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 Luminalis · Tüm hakları saklıdır.</span>
+            <span>Yorumlar eğlence amaçlıdır; tıbbi, hukuki veya finansal tavsiye değildir.</span>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

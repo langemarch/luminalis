@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Numeroloji')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div>
+            <p class="eyebrow">SAYILARIN</p>
+            <h1 class="section-title" style="font-size:28px;margin-top:4px;">Numeroloji</h1>
+        </div>
+
+        <div class="card">
+            <form onsubmit="calcNum(event)">
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="numName">Adın Soyadın</label>
+                        <input id="numName" class="input" placeholder="Ad Soyad"/>
+                    </div>
+                    <div class="field">
+                        <label for="numDate">Doğum Tarihin</label>
+                        <input id="numDate" type="date" class="input" required/>
+                    </div>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button type="submit" class="btn">Sayılarımı Hesapla</button>
+                    <button type="button" class="btn btn-outline" id="numAiBtn" onclick="askNumAi()">Yorum Al</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="grid-3" id="numCards"></div>
+
+        <div class="card" id="numDetailCard" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+        <div id="numAiBox" class="card-navy" style="display:none;">
+            <span class="eyebrow">YORUMUN</span>
+            <div class="accent-bar"></div>
+            <p id="numAiText" style="white-space:pre-line;line-height:1.78;color:#F8F6F0;font-size:15px;"></p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const L = window.Luminalis;
+const prof = L.getProfile();
+document.getElementById("numName").value = prof.name || "";
+document.getElementById("numDate").value = prof.birthDate || "1996-05-05";
+
+let lastNum = null;
+
+function calcNum(ev) {
+    if (ev) ev.preventDefault();
+    const name = document.getElementById("numName").value.trim() || "Danışan";
+    const date = document.getElementById("numDate").value || "1996-05-05";
+    const res = L.calcNumerology(date, name);
+    lastNum = Object.assign({ name, date }, res);
+
+    document.getElementById("numCards").innerHTML = [
+        { label: "YAŞAM YOLU SAYISI", num: res.lifePath, title: res.lifePathInfo.title },
+        { label: `${new Date().getFullYear()} KİŞİSEL YIL SAYISI`, num: res.personalYear, title: res.personalYearInfo.title },
+        { label: "İSİM İFADE SAYISI", num: res.expression, title: res.expressionInfo.title }
+    ].map(c => `
+        <div class="card" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;">
+            <span class="eyebrow">${c.label}</span>
+            <div style="width:76px;height:76px;border-radius:999px;background:var(--navy);color:#EAE3D5;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;">${c.num}</div>
+            <h3 style="font-size:18px;">${c.title}</h3>
+        </div>`).join("");
+
+    document.getElementById("numDetailCard").innerHTML = `
+        <p class="eyebrow">YAŞAM YOLU ${res.lifePath} · ANLAMI</p>
+        <h2 style="font-size:21px;">${res.lifePathInfo.title}</h2>
+        <div class="chip-row">${res.lifePathInfo.keywords.map(k => `<span class="pill">${k}</span>`).join("")}</div>
+        <p style="font-size:15px;color:var(--text-secondary);line-height:1.72;">${res.lifePathInfo.text}</p>
+        <div class="card-soft" style="margin-top:6px;">
+            <p class="eyebrow" style="margin-bottom:4px;">${new Date().getFullYear()} KİŞİSEL YIL TEMAN (${res.personalYear})</p>
+            <p style="font-size:14px;color:var(--text-secondary);">${res.personalYearInfo.text}</p>
+        </div>`;
+    document.getElementById("numAiBox").style.display = "none";
+}
+
+async function askNumAi() {
+    if (!lastNum) calcNum();
+    const btn = document.getElementById("numAiBtn");
+    btn.disabled = true;
+    btn.textContent = "Yorumlanıyor...";
+    try {
+        const res = await fetch("/api/ai/numerology", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: lastNum.name,
+                birthDate: lastNum.date,
+                lifePath: lastNum.lifePath,
+                personalYear: lastNum.personalYear,
+                expression: lastNum.expression
+            })
+        });
+        const d = await res.json();
+        document.getElementById("numAiText").textContent = d.interpretation || d.detail || "Yorum alınamadı.";
+        document.getElementById("numAiBox").style.display = "block";
+        document.getElementById("numAiBox").scrollIntoView({ behavior: "smooth" });
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Yorum Al";
+    }
+}
+
+calcNum();
+</script>
+</body>
+</html>

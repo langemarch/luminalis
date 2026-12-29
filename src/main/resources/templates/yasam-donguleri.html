@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yaşam Döngüleri')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">DÖNEMLER</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Yaşam Döngülerin</h1>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a href="/profil" class="btn btn-sm btn-outline">Doğum Bilgimi Güncelle</a>
+                <button type="button" class="btn btn-sm" id="lcAiBtn" onclick="askCyclesAi()">Yorum Al</button>
+            </div>
+        </div>
+
+        <div class="card-navy">
+            <span class="eyebrow" id="lcUserBadge">DÖNEMLERİN</span>
+            <div class="accent-bar"></div>
+            <p style="color:#F8F6F0;font-size:15px;line-height:1.7;max-width:740px;">
+                Jüpiter büyümeyi, Satürn sorumlulukları, Uranüs değişimi, Mars da hareketi anlatır. Aşağıda bu gezegenlerin şu an sana ne söylediğini görüyorsun.
+            </p>
+        </div>
+
+        <div id="cyclesGrid" class="grid-2">
+            <div class="card"><p class="muted">Hesaplanıyor...</p></div>
+        </div>
+
+        <div id="lcAiBox" class="card-navy" style="display:none;">
+            <span class="eyebrow">YORUMUN</span>
+            <div class="accent-bar"></div>
+            <p id="lcAiText" style="white-space:pre-line;line-height:1.78;color:#F8F6F0;font-size:15px;"></p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const L = window.Luminalis;
+const prof = L.getProfile();
+const sunMeta = L.signById(prof.sunSign);
+document.getElementById("lcUserBadge").textContent = `${sunMeta.name.toLocaleUpperCase("tr-TR")} BURCU · ${prof.birthDate} · ŞU ANKİ DÖNEMLERİN`;
+
+let activeChapters = [];
+
+function angleDiff(a, b) {
+    let d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+}
+
+function fmtShift(days) {
+    const d = new Date(Date.now() + days * 86400000);
+    return `${d.getDate()} ${L.MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+async function buildCycles() {
+    const [skyRes, natalRes] = await Promise.all([
+        fetch("/api/astrology/planetary-positions"),
+        fetch("/api/astrology/natal-chart", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ date: prof.birthDate, time: prof.birthTime, place: prof.birthPlace })
+        })
+    ]);
+    const sky = (await skyRes.json()).planets || [];
+    const natal = (await natalRes.json()).planets || [];
+
+    const findLon = (arr, id, def) => Number((arr.find(p => p.id === id) || {}).longitude ?? def);
+    const findP = (arr, id) => arr.find(p => p.id === id) || { signName: "Boğa", degrees: 15, longitude: 45 };
+
+    const nSun = findLon(natal, "sun", 45);
+    const nMoon = findLon(natal, "moon", 120);
+    const nSat = findLon(natal, "saturn", 210);
+
+    const tJup = findP(sky, "jupiter");
+    const tSat = findP(sky, "saturn");
+    const tUra = findP(sky, "uranus");
+    const tMar = findP(sky, "mars");
+
+    const prog = (p) => Math.max(12, Math.min(94, Math.round(((Number(p.degrees || 15) + 1) / 30) * 100)));
+    const jp = prog(tJup), sp = prog(tSat), up = prog(tUra), mp = prog(tMar);
+    const jDiff = angleDiff(tJup.longitude, nSun);
+    const sDiff = angleDiff(tSat.longitude, nSat);
+    const uDiff = angleDiff(tUra.longitude, nMoon);
+    const mDiff = angleDiff(tMar.longitude, nSun);
+
+    activeChapters = [
+        {
+            title: jDiff < 65 || Math.abs(jDiff - 120) < 35 ? "Yeni Fırsatlar" : "Hazırlık Dönemi",
+            planet: `Jüpiter ${tJup.signName}`,
+            category: "Büyüme",
+            intensity: "Destekleyici",
+            progress: jp,
+            startDate: fmtShift(-Math.round((jp / 100) * 150)),
+            endDate: fmtShift(Math.round(((100 - jp) / 100) * 150)),
+            insight: jDiff < 65 || Math.abs(jDiff - 120) < 35
+                ? "Uzun süredir aklında olan bir işe başlamak için uygun bir dönem. Küçük bir risk almak işe yarayabilir."
+                : "Büyük adımlar için biraz erken. Yeni şeyler öğrenmek ve insanlarla tanışmak için iyi bir zaman.",
+            actionTip: "Ertelediğin bir kursa ya da projeye başla."
+        },
+        {
+            title: sDiff < 25 ? "Sorumluluk Dönemi" : "Düzen Kurma",
+            planet: `Satürn ${tSat.signName}`,
+            category: "Kariyer",
+            intensity: "Güçlü",
+            progress: sp,
+            startDate: fmtShift(-Math.round((sp / 100) * 240)),
+            endDate: fmtShift(Math.round(((100 - sp) / 100) * 240)),
+            insight: "Sana iyi gelmeyen alışkanlıkları bırakmak için uygun bir dönem. Düzenli çalıştığın işler sonuç vermeye başlar.",
+            actionTip: "Uzun vadeli tek bir hedef seç ve ona her hafta zaman ayır."
+        },
+        {
+            title: uDiff < 50 ? "Ani Değişimler" : "Yenilik İsteği",
+            planet: `Uranüs ${tUra.signName}`,
+            category: "Değişim",
+            intensity: "Güçlü",
+            progress: up,
+            startDate: fmtShift(-Math.round((up / 100) * 180)),
+            endDate: fmtShift(Math.round(((100 - up) / 100) * 180)),
+            insight: "Alıştığın düzen seni sıkmaya başlamış olabilir. Fikrini değiştirmen bu dönemde çok normal.",
+            actionTip: "Bir işi bu hafta her zamankinden farklı yap."
+        },
+        {
+            title: mDiff < 70 ? "Harekete Geçme" : "Gücünü Dikkatli Kullan",
+            planet: `Mars ${tMar.signName}`,
+            category: "Hareket",
+            intensity: mDiff < 70 ? "Güçlü" : "Destekleyici",
+            progress: mp,
+            startDate: fmtShift(-Math.round((mp / 100) * 45)),
+            endDate: fmtShift(Math.round(((100 - mp) / 100) * 45)),
+            insight: mDiff < 70
+                ? "İsteğin ve gücün yerinde. Beklettiğin bir konuşmayı yapmak için iyi bir zaman."
+                : "Önümüzdeki haftalarda acele etmek yerine doğru zamanı beklemek daha iyi.",
+            actionTip: "Bu haftanın en önemli işini sabah saatlerinde bitir."
+        }
+    ];
+
+    document.getElementById("cyclesGrid").innerHTML = activeChapters.map(c => `
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="eyebrow">${c.category.toLocaleUpperCase("tr-TR")} · ${c.planet.toLocaleUpperCase("tr-TR")}</span>
+                <span class="pill">${c.intensity}</span>
+            </div>
+            <h2 style="font-size:19px;">${c.title}</h2>
+            <div>
+                <div class="score-head" style="font-size:12px;margin-bottom:5px;">
+                    <span>${c.startDate}</span>
+                    <span>İlerleme: %${c.progress}</span>
+                    <span>${c.endDate}</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${c.progress}%"></div></div>
+            </div>
+            <p style="font-size:14px;color:var(--text-secondary);line-height:1.65;">${c.insight}</p>
+            <div class="card-soft" style="padding:12px 14px;font-size:13px;">
+                <strong>Öneri:</strong> ${c.actionTip}
+            </div>
+        </div>`).join("");
+}
+
+async function askCyclesAi() {
+    if (!activeChapters.length) return;
+    const btn = document.getElementById("lcAiBtn");
+    btn.disabled = true;
+    btn.textContent = "Yorumlanıyor...";
+    try {
+        const res = await fetch("/api/ai/life-cycles", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sunSign: sunMeta.name, chapters: activeChapters })
+        });
+        const d = await res.json();
+        document.getElementById("lcAiText").textContent = d.interpretation || d.detail || "Yorum alınamadı.";
+        document.getElementById("lcAiBox").style.display = "block";
+        document.getElementById("lcAiBox").scrollIntoView({ behavior: "smooth" });
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Yorum Al";
+    }
+}
+
+buildCycles();
+</script>
+</body>
+</html>

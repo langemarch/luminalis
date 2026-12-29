@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Profilim')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('profil')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">HESABIM</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Profilim</h1>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a href="/gecmis" class="btn btn-sm">Geçmiş Okumalarım</a>
+                <a href="/gunluk" class="btn btn-sm btn-outline">Notlarım</a>
+                <a href="/dogum-haritasi" class="btn btn-sm btn-outline">Doğum Haritam</a>
+            </div>
+        </div>
+
+        <!-- Kredi ve üyelik -->
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+                <span class="eyebrow">KREDİN</span>
+                <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+                    <strong id="creditBalanceText" style="font-size:28px;color:var(--navy);">—</strong>
+                    <span class="pill" id="planBadge">Standart</span>
+                </div>
+                <p id="creditHint" class="muted" style="font-size:13.5px;">Her yorum 1, kahve falı 2 kredidir. Plus üyelikte sınır yoktur.</p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <a href="/odeme" class="btn btn-sm">Kredi Al</a>
+                <button type="button" class="btn btn-sm btn-outline" id="dailyBonusBtn" onclick="claimBonus()" style="display:none;">
+                    Günlük 3 Kredini Al
+                </button>
+                <a href="/login" id="loginSyncBtn" class="btn btn-sm btn-outline" style="display:none;">
+                    Giriş Yap
+                </a>
+                <span id="bonusMsg" style="font-size:13px;font-weight:700;color:var(--emerald);"></span>
+            </div>
+        </div>
+
+        <!-- Özet -->
+        <div class="card-navy">
+            <div class="grid-3" id="profSummaryRow"></div>
+        </div>
+
+        <!-- Doğum bilgileri -->
+        <div class="card">
+            <p class="eyebrow" style="margin-bottom:6px;">DOĞUM BİLGİLERİN</p>
+            <p class="muted" style="font-size:13.5px;margin-bottom:16px;">
+                Giriş yaptıysan bilgilerin hesabına kaydedilir, mobil uygulamada da aynı bilgiler görünür.
+            </p>
+            <form onsubmit="saveProfileForm(event)">
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="pName">Adın</label>
+                        <input id="pName" class="input" placeholder="Adın"/>
+                    </div>
+                    <div class="field">
+                        <label for="pPlace">Doğum Şehri</label>
+                        <select id="pPlace" class="input">
+                            <option value="İstanbul">İstanbul</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="pDate">Doğum Tarihi</label>
+                        <input id="pDate" type="date" class="input" required/>
+                    </div>
+                    <div class="field">
+                        <label for="pTime">Doğum Saati</label>
+                        <input id="pTime" type="time" class="input" required/>
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                    <button type="submit" class="btn">Kaydet</button>
+                    <span id="profSavedMsg" style="font-size:13.5px;font-weight:700;color:var(--emerald);"></span>
+                </div>
+            </form>
+        </div>
+
+        <!-- Ruh hali ve kısayollar -->
+        <div class="grid-2">
+            <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+                <p class="eyebrow">RUH HALİ KAYITLARIN</p>
+                <div id="moodHistoryBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+                <p class="eyebrow">KISAYOLLAR</p>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <a href="/gecmis" class="card-soft" style="display:flex;justify-content:space-between;align-items:center;"><strong>Geçmiş Okumalarım</strong><span>→</span></a>
+                    <a href="/dogum-haritasi" class="card-soft" style="display:flex;justify-content:space-between;align-items:center;"><strong>Doğum Haritası</strong><span>→</span></a>
+                    <a href="/gunes-donusu" class="card-soft" style="display:flex;justify-content:space-between;align-items:center;"><strong>Güneş Dönüşü</strong><span>→</span></a>
+                    <a href="/yasam-donguleri" class="card-soft" style="display:flex;justify-content:space-between;align-items:center;"><strong>Yaşam Döngülerin</strong><span>→</span></a>
+                    <a href="/uyum" class="card-soft" style="display:flex;justify-content:space-between;align-items:center;"><strong>İlişki Uyumu</strong><span>→</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const L = window.Luminalis;
+let isLoggedIn = false;
+
+async function syncServerAccount() {
+    try {
+        const cRes = await fetch("/api/credits/status");
+        const c = await cRes.json();
+        isLoggedIn = Boolean(c.loggedIn);
+        if (isLoggedIn) {
+            document.getElementById("creditBalanceText").textContent = c.unlimited ? "Sınırsız" : `${c.credits} Kredi`;
+            document.getElementById("planBadge").textContent = c.isPremium ? "Luminalis Plus" : "Standart Üye";
+            if (c.dailyBonusAvailable && !c.unlimited) {
+                document.getElementById("dailyBonusBtn").style.display = "inline-flex";
+            }
+            const meRes = await fetch("/api/auth/me");
+            if (meRes.ok) {
+                const me = await meRes.json();
+                const bi = me.birthInfo || {};
+                if (bi.date || me.name) {
+                    L.saveProfile({
+                        name: me.name || L.getProfile().name,
+                        birthDate: bi.date || L.getProfile().birthDate,
+                        birthTime: bi.time || L.getProfile().birthTime,
+                        birthPlace: bi.place || L.getProfile().birthPlace
+                    });
+                }
+            }
+        } else {
+            document.getElementById("creditBalanceText").textContent = "Misafir";
+            document.getElementById("planBadge").textContent = "Giriş yapılmadı";
+            document.getElementById("loginSyncBtn").style.display = "inline-flex";
+        }
+    } catch (e) {}
+}
+
+async function claimBonus() {
+    const btn = document.getElementById("dailyBonusBtn");
+    btn.disabled = true;
+    try {
+        const res = await fetch("/api/credits/daily-bonus", { method: "POST" });
+        const d = await res.json();
+        if (res.ok) {
+            document.getElementById("creditBalanceText").textContent = `${d.credits} Kredi`;
+            document.getElementById("bonusMsg").textContent = d.message || "3 kredi eklendi.";
+            btn.style.display = "none";
+        } else {
+            document.getElementById("bonusMsg").textContent = d.detail || "Bonus alınamadı.";
+        }
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function initProfilePage() {
+    await syncServerAccount();
+    const p = L.getProfile();
+    document.getElementById("pName").value = p.name || "";
+    document.getElementById("pDate").value = p.birthDate || "1996-05-05";
+    document.getElementById("pTime").value = p.birthTime || "14:30";
+
+    try {
+        const res = await fetch("/api/astrology/cities");
+        const d = await res.json();
+        const sel = document.getElementById("pPlace");
+        if (Array.isArray(d.cities) && d.cities.length) {
+            sel.innerHTML = d.cities.map(c => `<option value="${c}" ${c === (p.birthPlace || 'İstanbul') ? 'selected' : ''}>${c}</option>`).join("");
+        }
+    } catch (e) {}
+
+    renderSummary(p);
+    renderMoods();
+}
+
+function renderSummary(p) {
+    const sun = L.signById(p.sunSign);
+    const num = L.calcNumerology(p.birthDate, p.name || "Luminalis");
+    const hd = L.getHumanDesign(p.birthDate, sun.id);
+    document.getElementById("profSummaryRow").innerHTML = [
+        { k: "GÜNEŞ BURCUN", v: `${sun.symbol} ${sun.name}`, sub: `${sun.element} · ${sun.modality}` },
+        { k: "YAŞAM YOLUN", v: `${num.lifePath}`, sub: num.lifePathInfo.title },
+        { k: "ENERJİ TİPİN", v: hd.type, sub: hd.profile }
+    ].map(x => `
+        <div style="background:rgba(248,246,240,0.08);border:1px solid rgba(234,227,213,0.2);border-radius:14px;padding:16px;">
+            <span class="eyebrow">${x.k}</span>
+            <div style="font-size:21px;font-weight:900;color:#F8F6F0;margin-top:6px;">${x.v}</div>
+            <div style="font-size:13px;color:#CBD5E1;margin-top:2px;">${x.sub}</div>
+        </div>`).join("");
+}
+
+function renderMoods() {
+    const logs = L.getMoodLogs();
+    const box = document.getElementById("moodHistoryBox");
+    if (!logs.length) {
+        box.innerHTML = `<p class="muted" style="font-size:13.5px;">Henüz kayıt yok. Ana sayfadan bugünkü ruh halini seçebilirsin.</p>`;
+        return;
+    }
+    box.innerHTML = logs.slice(0, 8).map(m => `
+        <div class="card-soft" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;">
+            <span><strong>${m.mood}</strong> · ${m.moonPhase}</span>
+            <span class="muted">${m.date}</span>
+        </div>`).join("");
+}
+
+async function saveProfileForm(ev) {
+    ev.preventDefault();
+    const name = document.getElementById("pName").value.trim();
+    const date = document.getElementById("pDate").value;
+    const time = document.getElementById("pTime").value;
+    const place = document.getElementById("pPlace").value;
+
+    const saved = L.saveProfile({ name, birthDate: date, birthTime: time, birthPlace: place });
+    renderSummary(saved);
+
+    if (isLoggedIn) {
+        try {
+            if (name) {
+                await fetch("/api/auth/profile", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name })
+                });
+            }
+            await fetch("/api/auth/birth-info", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ date, time, place, sunSign: saved.sunSign })
+            });
+        } catch (e) {}
+    }
+
+    const msg = document.getElementById("profSavedMsg");
+    msg.textContent = isLoggedIn
+        ? "Kaydedildi."
+        : "Bu tarayıcıya kaydedildi.";
+    setTimeout(() => { msg.textContent = ""; }, 4000);
+}
+
+initProfilePage();
+</script>
+</body>
+</html>

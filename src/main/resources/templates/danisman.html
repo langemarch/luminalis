@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Danışman')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('danisman')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:18px;max-width:860px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">SOHBET</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Danışman</h1>
+            </div>
+            <div class="segmented" id="personaSeg">
+                <button type="button" class="seg-btn active" data-p="astrologer" onclick="setPersona('astrologer')">Astrolog</button>
+                <button type="button" class="seg-btn" data-p="abla" onclick="setPersona('abla')">Falcı Abla</button>
+                <button type="button" class="seg-btn" data-p="pattern" onclick="setPersona('pattern')">Psikolojik Rehber</button>
+            </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <p class="muted" id="personaDesc" style="font-size:13.5px;">
+                Doğum haritana ve gezegenlere bakarak cevap verir.
+            </p>
+
+            <div class="chat-box" id="chatBox">
+                <div class="bubble assistant">
+                    Merhaba! Burcun, doğum haritan ya da ilişkilerin hakkında merak ettiğini yazabilirsin. Cevapları yapay zekâ hazırlar.
+                </div>
+            </div>
+
+            <div class="chip-row" id="chatSuggestions"></div>
+
+            <form onsubmit="sendMsg(event)" style="display:flex;gap:10px;">
+                <input id="chatInput" class="input" placeholder="Sorunu buraya yaz..." autocomplete="off"/>
+                <button type="submit" class="btn" id="sendBtn">Gönder</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const PERSONAS = {
+    astrologer: {
+        desc: "Doğum haritana ve gezegenlere bakarak cevap verir.",
+        sug: ["Bugün gökyüzü nasıl?", "Merkür retrosunda nelere dikkat etmeliyim?", "Yükselen burç kariyeri nasıl etkiler?"]
+    },
+    abla: {
+        desc: "Fal bakan bir abla gibi, samimi konuşur.",
+        sug: ["Abla içim biraz sıkılıyor, bana ne önerirsin?", "Yakın zamanda güzel bir haber görünüyor mu?", "Bugün neye niyet edeyim?"]
+    },
+    pattern: {
+        desc: "Astroloji terimi kullanmadan, duygularına odaklanır.",
+        sug: ["Tekrar eden ilişki kalıplarımı nasıl kırarım?", "Kararsız kaldığım konuda nasıl netleşirim?", "Bu aralar neden bu kadar yorgunum?"]
+    }
+};
+
+let curPersona = "astrologer";
+const sessionId = "web-" + Math.random().toString(36).slice(2, 10);
+
+function setPersona(p) {
+    curPersona = p;
+    document.querySelectorAll("#personaSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.p === p));
+    document.getElementById("personaDesc").textContent = PERSONAS[p].desc;
+    document.getElementById("chatSuggestions").innerHTML = PERSONAS[p].sug.map(s =>
+        `<button type="button" class="chip" onclick="quickAsk('${s.replace(/'/g, "\\'")}')">${s}</button>`
+    ).join("");
+}
+
+function quickAsk(text) {
+    document.getElementById("chatInput").value = text;
+    sendMsg();
+}
+
+function appendBubble(role, text) {
+    const box = document.getElementById("chatBox");
+    const div = document.createElement("div");
+    div.className = "bubble " + role;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+}
+
+async function sendMsg(ev) {
+    if (ev) ev.preventDefault();
+    const inp = document.getElementById("chatInput");
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = "";
+    appendBubble("user", msg);
+    const loading = appendBubble("assistant", "Yazıyor...");
+    const btn = document.getElementById("sendBtn");
+    btn.disabled = true;
+
+    try {
+        const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: sessionId, message: msg, persona: curPersona })
+        });
+        const d = await res.json();
+        loading.textContent = d.reply || d.detail || "Şu an yanıt verilemiyor, lütfen tekrar deneyin.";
+    } catch (e) {
+        loading.textContent = "Bağlantı hatası oluştu, lütfen tekrar deneyin.";
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+setPersona("astrologer");
+</script>
+</body>
+</html>

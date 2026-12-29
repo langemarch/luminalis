@@ -1,0 +1,25 @@
+{
+    key_type rsa2048
+}
+
+{$APP_DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 20MB
+    }
+    reverse_proxy app:8000 {
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
+
+{$CUSTOM_DOMAIN:luminalis.pro} {
+    encode zstd gzip
+    request_body {
+        max_size 20MB
+    }
+    reverse_proxy app:8000 {
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gökyüzü Takvimi')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('kesfet')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="eyebrow">TAKVİM</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">Gökyüzü Takvimi</h1>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="btn btn-sm btn-outline" onclick="shiftMonth(-1)">← Önceki Ay</button>
+                <span class="pill" id="calMonthLabel" style="padding:8px 14px;font-size:13px;">—</span>
+                <button type="button" class="btn btn-sm btn-outline" onclick="shiftMonth(1)">Sonraki Ay →</button>
+            </div>
+        </div>
+
+        <!-- Ay evresi ve retrolar -->
+        <div class="card-navy">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+                <div>
+                    <span class="eyebrow">BUGÜN</span>
+                    <div class="accent-bar"></div>
+                    <h2 id="skyMoonTitle" style="font-size:24px;color:#F8F6F0;">Hesaplanıyor...</h2>
+                    <p id="skyRetroSummary" class="muted" style="color:#CBD5E1;font-size:14px;margin-top:6px;"></p>
+                </div>
+                <a href="/ritueller" class="btn btn-beige">Bugünkü Ritüel</a>
+            </div>
+        </div>
+
+        <!-- Ayın olayları -->
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                    <p class="eyebrow">BU AY</p>
+                    <h2 style="font-size:20px;margin-top:4px;">Yeni Ay, Dolunay ve Retrolar</h2>
+                </div>
+                <span class="muted" style="font-size:13px;">Butona basınca olayın sana etkisi yazar</span>
+            </div>
+            <div id="eventsList" style="display:flex;flex-direction:column;gap:12px;">
+                <p class="muted">Takvim yükleniyor...</p>
+            </div>
+        </div>
+
+        <!-- Kişisel etki -->
+        <div id="impactCard" class="card-navy" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <span class="eyebrow" id="impactMeta">SANA ETKİSİ</span>
+                <button type="button" class="btn btn-sm btn-beige" onclick="document.getElementById('impactCard').style.display='none'">Kapat</button>
+            </div>
+            <div class="accent-bar"></div>
+            <h3 id="impactTitle" style="font-size:20px;color:#F8F6F0;margin-bottom:8px;"></h3>
+            <p id="impactText" style="white-space:pre-line;line-height:1.75;color:#F8F6F0;font-size:14.5px;"></p>
+        </div>
+
+        <!-- Gezegen tablosu -->
+        <div class="card">
+            <p class="eyebrow" style="margin-bottom:10px;">GEZEGENLERİN BUGÜNKÜ YERİ</p>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Gezegen</th><th>Burç &amp; Derece</th><th>Element</th><th>Durum</th></tr>
+                    </thead>
+                    <tbody id="livePlanetsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+const L = window.Luminalis;
+const prof = L.getProfile();
+let curYear = new Date().getFullYear();
+let curMonth = new Date().getMonth() + 1;
+let cachedEvents = [];
+
+async function loadLivePlanets() {
+    try {
+        const res = await fetch("/api/astrology/planetary-positions");
+        const d = await res.json();
+        if (d.moonPhase) {
+            document.getElementById("skyMoonTitle").textContent = `${d.moonPhase.name} · %${d.moonPhase.illumination} Aydınlık`;
+        }
+        const planets = d.planets || [];
+        const retros = planets.filter(p => p.isRetrograde);
+        document.getElementById("skyRetroSummary").textContent = retros.length
+            ? `Şu an retro olanlar: ${retros.map(r => `${r.name} (${r.signName})`).join(", ")}`
+            : "Şu an retro gezegen yok.";
+
+        document.getElementById("livePlanetsBody").innerHTML = planets.map(p => `
+            <tr>
+                <td><strong>${p.name}</strong></td>
+                <td>${p.formatted}</td>
+                <td>${p.element}</td>
+                <td>${p.isRetrograde ? '<span class="pill" style="color:var(--crimson);">Retro</span>' : '<span class="pill">Düz</span>'}</td>
+            </tr>`).join("");
+    } catch (e) {}
+}
+
+async function loadCalendar() {
+    document.getElementById("calMonthLabel").textContent = `${L.MONTHS_TR[curMonth - 1]} ${curYear}`;
+    const wrap = document.getElementById("eventsList");
+    wrap.innerHTML = `<p class="muted">Yükleniyor...</p>`;
+    try {
+        const res = await fetch(`/api/astrology/calendar?year=${curYear}&month=${curMonth}`);
+        const d = await res.json();
+        cachedEvents = d.events || [];
+        if (!cachedEvents.length) {
+            wrap.innerHTML = `<p class="muted">Bu ay için olay bulunamadı.</p>`;
+            return;
+        }
+        wrap.innerHTML = cachedEvents.map((ev, idx) => `
+            <div class="card-soft" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+                <div style="flex:1;min-width:220px;">
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">
+                        <span class="pill">${new Date(ev.date + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</span>
+                        <span class="eyebrow">${ev.category === 'retro' ? 'RETRO' : 'AY'}</span>
+                    </div>
+                    <strong style="font-size:16px;color:var(--navy);">${ev.title}</strong>
+                    <p class="muted" style="font-size:13.5px;margin-top:3px;">${ev.desc || ''}</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="impBtn-${idx}" onclick="checkImpact(${idx})">Bana Etkisi</button>
+            </div>`).join("");
+    } catch (e) {
+        wrap.innerHTML = `<p class="muted">Takvim şu an yüklenemedi.</p>`;
+    }
+}
+
+async function checkImpact(idx) {
+    const ev = cachedEvents[idx];
+    if (!ev) return;
+    const btn = document.getElementById(`impBtn-${idx}`);
+    btn.disabled = true;
+    btn.textContent = "Hesaplanıyor...";
+    try {
+        const res = await fetch("/api/astrology/event-impact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                title: ev.title,
+                date: ev.date,
+                description: ev.desc || "",
+                birthDate: prof.birthDate,
+                birthTime: prof.birthTime,
+                birthPlace: prof.birthPlace,
+                sign: prof.sunSign
+            })
+        });
+        const d = await res.json();
+        document.getElementById("impactMeta").textContent = `${(d.houseTitle || 'HARİTA EVİ').toLocaleUpperCase("tr-TR")} · ${d.focusPlanet || ''}`;
+        document.getElementById("impactTitle").textContent = `${ev.title} (${ev.date})`;
+        document.getElementById("impactText").textContent = d.interpretation || "Etki yorumu alınamadı.";
+        const card = document.getElementById("impactCard");
+        card.style.display = "block";
+        card.scrollIntoView({ behavior: "smooth" });
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Bana Etkisi";
+    }
+}
+
+function shiftMonth(delta) {
+    curMonth += delta;
+    if (curMonth < 1) { curMonth = 12; curYear--; }
+    if (curMonth > 12) { curMonth = 1; curYear++; }
+    loadCalendar();
+}
+
+loadLivePlanets();
+loadCalendar();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: luminalis-db
+    restart: unless-stopped
+    # 1 GB RAM'li sunucu icin bellek kullanimi dusuk tutulur
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+    environment:
+      MYSQL_DATABASE: luminalis
+      MYSQL_USER: luminalis
+      MYSQL_PASSWORD: ${DB_PASS}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      TZ: Europe/Istanbul
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u luminalis -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.aws
+    container_name: luminalis-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PORT: 8000
+      DB_URL: jdbc:mysql://db:3306/luminalis?characterEncoding=UTF-8
+      DB_USER: luminalis
+      DB_PASS: ${DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@luminalis.pro}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      IYZICO_API_KEY: ${IYZICO_API_KEY:-}
+      IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
+      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-https://sandbox-api.iyzipay.com}
+      IYZICO_CALLBACK_BASE_URL: ${IYZICO_CALLBACK_BASE_URL:-https://luminalis.pro}
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: luminalis-caddy
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      CUSTOM_DOMAIN: ${CUSTOM_DOMAIN:-luminalis.pro}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  mysql_data:
+  caddy_data:
+  caddy_config:
