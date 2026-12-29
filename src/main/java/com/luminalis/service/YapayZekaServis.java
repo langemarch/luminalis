@@ -36,6 +36,14 @@ public class YapayZekaServis {
                     + "Yapay zekâ olup olmadığın sorulursa dürüstçe söyle. "
                     + "Emoji, başlık (#), kalın yazı (**), madde işareti ve uzun tire kullanma; düz paragraf yaz.";
 
+    /** Uygunsuz içerik üretilmesin diye Gemini'nin güvenlik filtreleri açık tutulur. */
+    private static final List<Map<String, String>> GUVENLIK_AYARLARI = List.of(
+            Map.of("category", "HARM_CATEGORY_HARASSMENT", "threshold", "BLOCK_MEDIUM_AND_ABOVE"),
+            Map.of("category", "HARM_CATEGORY_HATE_SPEECH", "threshold", "BLOCK_MEDIUM_AND_ABOVE"),
+            Map.of("category", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold", "BLOCK_MEDIUM_AND_ABOVE"),
+            Map.of("category", "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold", "BLOCK_MEDIUM_AND_ABOVE")
+    );
+
     private final String apiKey;
     private final String primaryModel;
     private final HttpClient httpClient;
@@ -88,18 +96,20 @@ public class YapayZekaServis {
                     Map<String, Object> payload = new LinkedHashMap<>();
                     payload.put("contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))));
                     payload.put("systemInstruction", Map.of("parts", List.of(Map.of("text", sys))));
+                    payload.put("safetySettings", GUVENLIK_AYARLARI);
                     payload.put("generationConfig", Map.of(
                             "temperature", 0.72,
                             "maxOutputTokens", maxTokens
                     ));
 
                     String url = "https://generativelanguage.googleapis.com/v1beta/models/"
-                            + model + ":generateContent?key=" + apiKey;
+                            + model + ":generateContent";
 
                     HttpRequest request = HttpRequest.newBuilder()
                             .uri(URI.create(url))
                             .timeout(Duration.ofSeconds(35))
                             .header("Content-Type", "application/json; charset=UTF-8")
+                            .header("x-goog-api-key", apiKey)
                             .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload), StandardCharsets.UTF_8))
                             .build();
 
@@ -172,15 +182,17 @@ public class YapayZekaServis {
 
                 Map<String, Object> payload = new LinkedHashMap<>();
                 payload.put("contents", List.of(Map.of("parts", parts)));
+                payload.put("safetySettings", GUVENLIK_AYARLARI);
                 payload.put("generationConfig", Map.of("temperature", 0.5, "maxOutputTokens", 1000));
 
                 String url = "https://generativelanguage.googleapis.com/v1beta/models/"
-                        + model + ":generateContent?key=" + apiKey;
+                        + model + ":generateContent";
 
                 HttpRequest request = HttpRequest.newBuilder()
                         .uri(URI.create(url))
                         .timeout(Duration.ofSeconds(40))
                         .header("Content-Type", "application/json; charset=UTF-8")
+                        .header("x-goog-api-key", apiKey)
                         .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload), StandardCharsets.UTF_8))
                         .build();
 
@@ -201,41 +213,6 @@ public class YapayZekaServis {
             }
         }
         return Optional.empty();
-    }
-
-    /**
-     * Backward-compatible helper used by existing controllers.
-     */
-    public Map<String, Object> callGenerate(Map<String, Object> body) {
-        String prompt = String.valueOf(body.getOrDefault("prompt",
-                body.getOrDefault("message", "Bugünü kısaca yorumla.")));
-        Optional<String> ai = generateText(prompt, DEFAULT_SYSTEM_PROMPT, 950);
-        if (ai.isPresent()) {
-            return Map.of("interpretation", ai.get(), "text", ai.get(), "source", "gemini");
-        }
-        String fallback = "Şu an cevap veremiyorum. Biraz sonra tekrar yazar mısın?";
-        return Map.of("interpretation", fallback, "text", fallback, "source", "spring-fallback");
-    }
-
-    /**
-     * Backward-compatible vision helper.
-     */
-    public Map<String, Object> callCoffeeVision(Map<String, Object> body) {
-        String cup = body.get("imageBase64") != null ? String.valueOf(body.get("imageBase64")) : null;
-        String cupMime = body.get("mimeType") != null ? String.valueOf(body.get("mimeType")) : "image/jpeg";
-        String saucer = body.get("saucerImageBase64") != null ? String.valueOf(body.get("saucerImageBase64")) : null;
-        String saucerMime = body.get("saucerMimeType") != null ? String.valueOf(body.get("saucerMimeType")) : "image/jpeg";
-        String notes = body.get("notes") != null ? String.valueOf(body.get("notes")) : null;
-
-        Optional<String> res = analyzeCoffeeVision(cup, cupMime, saucer, saucerMime, notes);
-        if (res.isPresent()) {
-            return Map.of("interpretation", res.get(), "text", res.get(), "source", "gemini-vision");
-        }
-        return Map.of(
-                "interpretation", "Fincanınızda ferah bir yol ve haber getiren kuş figürleri seçiliyor; yakın dönemde içinizi rahatlatacak bir gelişme bekleniyor.",
-                "text", "Fincanınızda ferah bir yol ve haber getiren kuş figürleri seçiliyor.",
-                "source", "spring-fallback"
-        );
     }
 
     private String normalizeMime(String mime) {

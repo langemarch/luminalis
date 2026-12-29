@@ -18,6 +18,7 @@ import java.util.*;
 /**
  * Yapay Zekâ (Gemini) Fal ve Analiz API Uçları.
  * - Giriş yapmış kullanıcıda kredi kontrolü yapar (Plus/Admin sınırsız).
+ * - Gemini'ye ad, e-posta, doğum tarihi ve doğum yeri gönderilmez; yalnızca burçlar ve kullanıcının yazdığı metin gider.
  * - Başarılı her AI yorumunu otomatik olarak Okuma Geçmişi (KayitliOkuma) tablosuna kaydeder.
  */
 @RestController
@@ -47,11 +48,6 @@ public class AiApiController {
     private Kullanici findUser(Principal principal) {
         if (principal == null) return null;
         return kullaniciRepository.findByEmail(principal.getName()).orElse(null);
-    }
-
-    private String userName(Kullanici k) {
-        if (k == null || k.getAdSoyad() == null || k.getAdSoyad().isBlank()) return "Danışan";
-        return k.getAdSoyad();
     }
 
     private void saveHistory(Kullanici k, String type, String title, String content) {
@@ -97,13 +93,8 @@ public class AiApiController {
 
     @PostMapping("/natal")
     public ResponseEntity<?> natal(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         String sun = String.valueOf(req.getOrDefault("sunSign", "Belirtilmedi"));
-        String prompt = "Danışan: " + userName(k)
-                + "\nDoğum Tarihi: " + req.getOrDefault("date", "Belirtilmedi")
-                + ", Saat: " + req.getOrDefault("time", "Belirtilmedi")
-                + ", Yer: " + req.getOrDefault("place", "Belirtilmedi")
-                + "\nGüneş Burcu: " + sun
+        String prompt = "Güneş Burcu: " + sun
                 + ", Ay Burcu: " + req.getOrDefault("moonSign", "Belirtilmedi")
                 + ", Yükselen: " + req.getOrDefault("risingSign", "Belirtilmedi")
                 + "\n\nBu haritaya göre kişinin karakterini, güçlü yanlarını ve zorlandığı konuları anlat. "
@@ -113,7 +104,6 @@ public class AiApiController {
 
     @PostMapping("/tarot")
     public ResponseEntity<?> tarot(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         String spreadTitle = String.valueOf(req.getOrDefault("spread_title", "Tarot Açılımı"));
         String question = String.valueOf(req.getOrDefault("question", "Genel Yaşam ve Ruhsal Rehberlik"));
         StringBuilder cardsText = new StringBuilder();
@@ -128,8 +118,7 @@ public class AiApiController {
                 }
             }
         }
-        String prompt = "Danışan: " + userName(k)
-                + "\nTarot Açılımı: " + spreadTitle
+        String prompt = "Tarot Açılımı: " + spreadTitle
                 + "\nNiyet: " + question
                 + "\nÇekilen Kartlar:\n" + cardsText
                 + "\nKartları sorulan soruya göre birlikte yorumla. 3 kısa paragraf yaz.";
@@ -138,10 +127,8 @@ public class AiApiController {
 
     @PostMapping("/dream")
     public ResponseEntity<?> dream(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         String dreamText = String.valueOf(req.getOrDefault("dream", ""));
-        String prompt = "Danışan: " + userName(k)
-                + "\nBurç: " + req.getOrDefault("sign", "")
+        String prompt = "Burç: " + req.getOrDefault("sign", "")
                 + "\nRüya Metni: " + dreamText
                 + "\n\nRüyadaki sembolleri açıkla ve rüyayı günlük hayatla ilişkilendirerek yorumla. 2 kısa paragraf yaz.";
         String shortTitle = dreamText.length() > 38 ? dreamText.substring(0, 38) + "..." : dreamText;
@@ -150,9 +137,7 @@ public class AiApiController {
 
     @PostMapping("/coffee")
     public ResponseEntity<?> coffee(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
-        String prompt = "Danışan: " + userName(k)
-                + "\nSemboller: " + req.getOrDefault("symbols", "Belirtilmemiş")
+        String prompt = "Semboller: " + req.getOrDefault("symbols", "Belirtilmemiş")
                 + "\nNotlar: " + req.getOrDefault("notes", "Yok")
                 + "\n\nBu sembolleri samimi bir fal yorumu olarak 2 kısa paragrafta anlat.";
         return aiReply(principal, "coffee", "Kahve Falı Yorumu", 1, prompt, 950);
@@ -204,21 +189,17 @@ public class AiApiController {
 
     @PostMapping("/compatibility")
     public ResponseEntity<?> compatibility(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         String pName = String.valueOf(req.getOrDefault("partner_name", "Partner"));
-        String prompt = "Birinci Kişi (" + userName(k) + "): " + req.getOrDefault("my_sign", "")
-                + "\nİkinci Kişi (" + pName + "): " + req.getOrDefault("partner_sign", "")
+        String prompt = "Birinci Kişi: " + req.getOrDefault("my_sign", "")
+                + "\nİkinci Kişi: " + req.getOrDefault("partner_sign", "")
                 + "\n\nBu iki burcun nerede iyi anlaşacağını ve nerede zorlanabileceğini 2 kısa paragrafta anlat.";
         return aiReply(principal, "compatibility", "İlişki Uyumu (" + pName + ")", 1, prompt, 1000);
     }
 
     @PostMapping("/solar-return")
     public ResponseEntity<?> solarReturn(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         String sun = String.valueOf(req.getOrDefault("sunSign", "Boğa"));
-        String prompt = "Danışan: " + userName(k)
-                + "\nGüneş Burcu: " + sun
-                + "\nDoğum Tarihi / Yeri: " + req.getOrDefault("birthDate", "Belirtilmedi") + " · " + req.getOrDefault("birthPlace", "Türkiye")
+        String prompt = "Güneş Burcu: " + sun
                 + "\nÖne Çıkan Aşk Ayı: " + req.getOrDefault("peakLove", "Yakın dönem")
                 + "\nÖne Çıkan Kariyer Ayı: " + req.getOrDefault("peakCareer", "Orta dönem")
                 + "\nÖne Çıkan Finans Ayı: " + req.getOrDefault("peakFinance", "İlerleyen dönem")
@@ -228,7 +209,6 @@ public class AiApiController {
 
     @PostMapping("/runes")
     public ResponseEntity<?> runes(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         StringBuilder sb = new StringBuilder();
         Object rawRunes = req.get("runes");
         if (rawRunes instanceof List<?> list) {
@@ -241,8 +221,7 @@ public class AiApiController {
             }
         }
         String spread = String.valueOf(req.getOrDefault("spread", "Tek Taş"));
-        String prompt = "Danışan: " + userName(k)
-                + "\nRün Açılımı: " + spread
+        String prompt = "Rün Açılımı: " + spread
                 + "\nNiyet: " + req.getOrDefault("question", "Genel")
                 + "\nÇekilen İskandinav Elder Futhark Rünleri:\n" + sb
                 + "\nTaşları sorulan soruya göre birlikte yorumla. 2 kısa paragraf yaz.";
@@ -251,7 +230,6 @@ public class AiApiController {
 
     @PostMapping("/life-cycles")
     public ResponseEntity<?> lifeCycles(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         StringBuilder sb = new StringBuilder();
         Object rawChapters = req.get("chapters");
         if (rawChapters instanceof List<?> list) {
@@ -263,7 +241,7 @@ public class AiApiController {
                 }
             }
         }
-        String prompt = "Danışan: " + userName(k) + " (Burç: " + req.getOrDefault("sunSign", "Boğa") + ")"
+        String prompt = "Burç: " + req.getOrDefault("sunSign", "Boğa")
                 + "\nAktif Yaşam Döngüleri:\n" + sb
                 + "\nBu dönemlerin kişinin işine, ilişkilerine ve kararlarına etkisini astroloji terimi kullanmadan 2 kısa paragrafta anlat.";
         return aiReply(principal, "life-cycles", "Yaşam Döngüleri", 1, prompt, 950);
@@ -271,11 +249,8 @@ public class AiApiController {
 
     @PostMapping("/numerology")
     public ResponseEntity<?> numerology(@RequestBody Map<String, Object> req, Principal principal) {
-        Kullanici k = findUser(principal);
         String lp = String.valueOf(req.getOrDefault("lifePath", "1"));
-        String prompt = "Danışan: " + req.getOrDefault("name", userName(k))
-                + "\nDoğum Tarihi: " + req.getOrDefault("birthDate", "Belirtilmedi")
-                + "\nYaşam Yolu Sayısı: " + lp
+        String prompt = "Yaşam Yolu Sayısı: " + lp
                 + " | Kişisel Yıl Sayısı: " + req.getOrDefault("personalYear", "1")
                 + " | İfade Sayısı: " + req.getOrDefault("expression", "1")
                 + "\n\nBu sayıları kişinin karakteri ve bu yılı açısından 2 kısa paragrafta yorumla.";

@@ -154,8 +154,8 @@ public class ArkadasController {
 
         Map<String, Object> sinastri = efemerisServis.calculateSynastry(gezegenler(benim), gezegenler(onun));
         Map<?, ?> puanlar = (Map<?, ?>) sinastri.get("scores");
-        String prompt = "Kişi 1 (" + ad(ben) + "): " + EfemerisServis.signForId(String.valueOf(benim.get("sunSign"))).name()
-                + "\nKişi 2 (" + ad(arkadas) + "): " + EfemerisServis.signForId(String.valueOf(onun.get("sunSign"))).name()
+        String prompt = "Kişi 1: " + EfemerisServis.signForId(String.valueOf(benim.get("sunSign"))).name()
+                + "\nKişi 2: " + EfemerisServis.signForId(String.valueOf(onun.get("sunSign"))).name()
                 + "\nHesaplanan uyum puanı: %" + puanlar.get("overall")
                 + "\n\nBu iki arkadaş arasındaki uyumu ve birbirlerini nasıl destekleyebileceklerini anlatan sıcak bir yorum yaz. "
                 + "Emoji, başlık veya madde işareti kullanma; 2 akıcı Türkçe paragraf yaz.";

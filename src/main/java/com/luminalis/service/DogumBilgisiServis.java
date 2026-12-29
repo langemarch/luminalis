@@ -20,6 +20,9 @@ import java.util.Map;
 @Service
 public class DogumBilgisiServis {
 
+    /** Gemini API koşulları uygulamanın yalnızca yetişkinlere açık olmasını ister. */
+    private static final int EN_KUCUK_YAS = 18;
+
     private final EfemerisServis efemerisServis;
     private final ObjectMapper objectMapper;
 
@@ -42,6 +45,9 @@ public class DogumBilgisiServis {
         }
         if (gun.getYear() < 1900 || gun.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Doğum tarihi 1900 ile bugün arasında olmalı.");
+        }
+        if (gun.isAfter(LocalDate.now().minusYears(EN_KUCUK_YAS))) {
+            throw new IllegalArgumentException("Luminalis yalnızca 18 yaş ve üzeri içindir.");
         }
         if (!saat.isEmpty()) {
             try {

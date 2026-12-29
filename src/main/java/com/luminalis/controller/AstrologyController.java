@@ -306,8 +306,8 @@ public class AstrologyController {
         @SuppressWarnings("unchecked")
         Map<String, Object> scores = (Map<String, Object>) syn.get("scores");
 
-        String prompt = "BİRİNCİ KİŞİ (" + myName + "): Güneş " + pA.get(0).get("signName")
-                + "\nİKİNCİ KİŞİ (" + partnerName + "): Güneş " + pB.get(0).get("signName")
+        String prompt = "BİRİNCİ KİŞİ: Güneş " + pA.get(0).get("signName")
+                + "\nİKİNCİ KİŞİ: Güneş " + pB.get(0).get("signName")
                 + "\nSKORLAR: Aşk %" + scores.get("love") + ", Tutku %" + scores.get("passion")
                 + ", İletişim %" + scores.get("communication") + ", Genel %" + scores.get("overall")
                 + "\n\nBu iki kişinin nerede iyi anlaşacağını ve nerede zorlanabileceğini 2 kısa paragrafta anlat.";

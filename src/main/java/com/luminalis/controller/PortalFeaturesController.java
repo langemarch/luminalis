@@ -9,6 +9,7 @@ import com.luminalis.repository.GunlukRepository;
 import com.luminalis.repository.KayitliOkumaRepository;
 import com.luminalis.repository.KullaniciRepository;
 import com.luminalis.repository.SohbetMesajiRepository;
+import com.luminalis.service.DogumBilgisiServis;
 import com.luminalis.service.EfemerisServis;
 import com.luminalis.service.YapayZekaServis;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,7 @@ public class PortalFeaturesController {
     private final SohbetMesajiRepository sohbetRepository;
     private final YapayZekaServis yapayZekaServis;
     private final EfemerisServis efemerisServis;
+    private final DogumBilgisiServis dogumBilgisiServis;
     private final ObjectMapper objectMapper;
 
     public PortalFeaturesController(
@@ -39,6 +41,7 @@ public class PortalFeaturesController {
             SohbetMesajiRepository sohbetRepository,
             YapayZekaServis yapayZekaServis,
             EfemerisServis efemerisServis,
+            DogumBilgisiServis dogumBilgisiServis,
             ObjectMapper objectMapper
     ) {
         this.kullaniciRepository = kullaniciRepository;
@@ -47,6 +50,7 @@ public class PortalFeaturesController {
         this.sohbetRepository = sohbetRepository;
         this.yapayZekaServis = yapayZekaServis;
         this.efemerisServis = efemerisServis;
+        this.dogumBilgisiServis = dogumBilgisiServis;
         this.objectMapper = objectMapper;
     }
 
@@ -160,6 +164,12 @@ public class PortalFeaturesController {
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
+    private static void burcEkle(StringBuilder ctx, String etiket, Object burcId) {
+        if (burcId != null) {
+            ctx.append(etiket).append(" Burcu: ").append(EfemerisServis.signForId(String.valueOf(burcId)).name()).append("\n");
+        }
+    }
+
     private static ResponseEntity<?> bulunamadi() {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("detail", "Kayıt bulunamadı."));
     }
@@ -229,14 +239,17 @@ public class PortalFeaturesController {
 
         String personaDirective = switch (persona) {
             case "abla" -> "ÜSLUP (FALCI ABLA): Mahalledeki fal bakan abla gibi samimi konuş. Kısa ve içten yaz, abartma.";
-            case "pattern" -> "ÜSLUP (PSİKOLOJİK REHBER): Astroloji terimi kullanma. Kişinin ne hissettiğini anlamaya çalış, gerekirse tek bir soru sor.";
+            case "pattern" -> "ÜSLUP (SADE REHBER): Astroloji terimi kullanma. Kişinin ne hissettiğini anlamaya çalış, gerekirse tek bir soru sor. Terapist gibi davranma; ciddi bir sıkıntı anlatılırsa bir uzmana veya yakınına danışmasını öner.";
             default -> "ÜSLUP (ASTROLOG): Sakin ve net konuş. Gezegenlerin durumunu kısaca söyle, günlük hayatta ne yapılabileceğini anlat.";
         };
 
         StringBuilder ctx = new StringBuilder();
         if (k != null) {
-            if (k.getAdSoyad() != null && !k.getAdSoyad().isBlank()) ctx.append("Danışan Adı: ").append(k.getAdSoyad()).append("\n");
-            if (k.getDogumBilgisiJson() != null && !k.getDogumBilgisiJson().isBlank()) ctx.append("Doğum Bilgisi: ").append(k.getDogumBilgisiJson()).append("\n");
+            // Ad ve doğum tarihi yerine yalnızca hesaplanan burçlar gönderilir.
+            Map<String, Object> dogum = dogumBilgisiServis.oku(k);
+            burcEkle(ctx, "Güneş", dogum.get("sunSign"));
+            burcEkle(ctx, "Ay", dogum.get("moonSign"));
+            burcEkle(ctx, "Yükselen", dogum.get("risingSign"));
         }
         List<Map<String, Object>> sky = efemerisServis.getPlanetaryPositions(Instant.now());
         ctx.append("Anlık Gökyüzü: ")
