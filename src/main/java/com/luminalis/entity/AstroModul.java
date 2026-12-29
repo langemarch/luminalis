@@ -22,7 +22,7 @@ public class AstroModul {
     @Column(nullable = false)
     private String tur; // natal, tarot, coffee, dream, synastry
 
-    private String modelAdi = "LuminalisNeuralTextModel";
+    private String modelAdi = "";
     private Integer krediMaliyeti = 1;
 
     public AstroModul() {}

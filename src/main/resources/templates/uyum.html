@@ -1,121 +1,180 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>İlişki Uyumu (Sinastri) - Luminalis</title>
-    <link rel="stylesheet" th:href="@{/css/site.css}"/>
-</head>
+<head th:replace="~{fragments/layout :: head('İlişki Uyumu')}"></head>
 <body>
 
-<div class="navbar">
-    <a th:href="@{/}" class="navbar-brand">Luminalis</a>
-    <div class="navbar-links">
-        <a th:href="@{/}">Ana Sayfa</a>
-        <a th:href="@{/burclar}">Burç Yorumları</a>
-        <a th:href="@{/dogum-haritasi}">Doğum Haritası</a>
-        <a th:href="@{/fal}">Tarot ve Kahve Falı</a>
-        <a th:href="@{/uyum}" class="active">İlişki Uyumu</a>
-        <a th:href="@{/gunluk}">Notlarım</a>
-    </div>
-    <div class="navbar-auth">
-        <span th:if="${kullaniciEmail != null}">
-            <span class="user-badge" th:text="${kullaniciEmail}"></span>
-            <form th:action="@{/logout}" method="post" style="display:inline;margin-left:8px;">
-                <button type="submit" class="btn-logout">Çıkış Yap</button>
-            </form>
-        </span>
-        <span th:if="${kullaniciEmail == null}">
-            <a th:href="@{/login}">Giriş Yap</a>
-            <a th:href="@{/kayit}" style="background-color:#15803d;">Kayıt Ol</a>
-        </span>
-    </div>
-</div>
+<header th:replace="~{fragments/layout :: navbar('uyum')}"></header>
 
-<div class="container">
-    <h1 class="page-title">İlişki ve Burç Uyumu (Sinastri) Hesaplama</h1>
-
-    <div class="card">
-        <h3>Kişi Bilgileri Formu</h3>
-        <form th:action="@{/uyum}" method="post" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:14px;align-items:flex-end;">
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="kisi1Ad">1. Kişi Adı</label>
-                <input type="text" id="kisi1Ad" name="kisi1Ad" class="form-control" th:value="${kisi1Ad}" required="required"/>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="kisi1Tarih">1. Kişi Doğum Tarihi</label>
-                <input type="date" id="kisi1Tarih" name="kisi1Tarih" class="form-control" th:value="${kisi1Tarih}" required="required"/>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="kisi2Ad">2. Kişi Adı</label>
-                <input type="text" id="kisi2Ad" name="kisi2Ad" class="form-control" th:value="${kisi2Ad}" required="required"/>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="kisi2Tarih">2. Kişi Doğum Tarihi</label>
-                <input type="date" id="kisi2Tarih" name="kisi2Tarih" class="form-control" th:value="${kisi2Tarih}" required="required"/>
-            </div>
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
             <div>
-                <button type="submit" id="uyumHesaplaBtn" class="btn">Uyumu Hesapla</button>
+                <p class="eyebrow">İKİ KİŞİLİK HARİTA</p>
+                <h1 class="section-title" style="font-size:28px;margin-top:4px;">İlişki Uyumu</h1>
             </div>
-        </form>
-    </div>
-
-    <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
-            <h3 style="margin:0;">Uyum Yüzdeleri ve Değerlendirme</h3>
-            <div style="display:flex;gap:8px;">
-                <span class="badge badge-hava" th:text="${kisi1Ad} + ': ' + ${kisi1Burc}">Ahmet: Aslan</span>
-                <span class="badge badge-su" th:text="${kisi2Ad} + ': ' + ${kisi2Burc}">Zeynep: Akrep</span>
-            </div>
-        </div>
-        <p th:text="${uyumOzeti}"></p>
-        <div class="grid-4" style="margin-bottom:16px;">
-            <div class="stat-box">
-                <div class="stat-label">Genel Uyum</div>
-                <div class="stat-value" th:text="'%' + ${genelUyum}">%84</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${genelUyum} + '%'"></div></div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Sevgi ve Duygusal Bağ</div>
-                <div class="stat-value" th:text="'%' + ${sevgiUyumu}">%86</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${sevgiUyumu} + '%;background-color:#dc2626;'"></div></div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">İletişim Uyumu</div>
-                <div class="stat-value" th:text="'%' + ${iletisimUyumu}">%82</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${iletisimUyumu} + '%;background-color:#15803d;'"></div></div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Karşılıklı Güven</div>
-                <div class="stat-value" th:text="'%' + ${guvenUyumu}">%85</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${guvenUyumu} + '%;background-color:#0e7490;'"></div></div>
-            </div>
+            <button type="button" class="btn btn-sm btn-outline" onclick="copyInviteLink()" id="copyInviteBtn">
+                Davet Linki Kopyala
+            </button>
         </div>
 
-        <table class="table">
-            <thead>
-            <tr>
-                <th>1. Kişi Gezegeni</th>
-                <th>2. Kişi Gezegeni</th>
-                <th>Açı Türü</th>
-                <th>Açıklama</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="c : ${caprazAcilar}">
-                <td th:text="${c.kisi1}" style="font-weight:bold;"></td>
-                <td th:text="${c.kisi2}" style="font-weight:bold;"></td>
-                <td th:text="${c.aci}"></td>
-                <td th:text="${c.yorum}"></td>
-            </tr>
-            </tbody>
-        </table>
+        <!-- Davet linkiyle gelenlere görünür -->
+        <div id="inviteBanner" class="card-navy" style="display:none;">
+            <span class="eyebrow">DAVET</span>
+            <div class="accent-bar"></div>
+            <h2 id="inviteHeading" style="font-size:22px;color:#F8F6F0;"></h2>
+            <p style="color:#CBD5E1;font-size:14px;margin-top:6px;">
+                Arkadaşının bilgileri dolduruldu. Kendi bilgilerini girip uyumunuza bakabilirsin.
+            </p>
+        </div>
+
+        <!-- Link kopyalandı bilgisi -->
+        <div id="inviteCopiedBox" class="card-soft" style="display:none;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+                <strong style="color:var(--emerald);">Davet linkin kopyalandı</strong>
+                <div id="inviteUrlPreview" class="muted" style="font-size:12.5px;word-break:break-all;margin-top:2px;"></div>
+            </div>
+            <span class="pill">Arkadaşına gönder</span>
+        </div>
+
+        <div class="card">
+            <form onsubmit="calcSynastry(event)">
+                <div class="grid-2">
+                    <div class="card-soft">
+                        <p class="eyebrow" style="margin-bottom:10px;">1. KİŞİ</p>
+                        <div class="field"><label>Ad</label><input id="n1" class="input" value="Sen" required/></div>
+                        <div class="field"><label>Doğum Tarihi</label><input id="d1" type="date" class="input" value="1996-05-05" required/></div>
+                        <div class="grid-2">
+                            <div class="field"><label>Saat</label><input id="t1" type="time" class="input" value="14:30"/></div>
+                            <div class="field"><label>Şehir</label><input id="p1" class="input" value="İstanbul"/></div>
+                        </div>
+                    </div>
+                    <div class="card-soft">
+                        <p class="eyebrow" style="margin-bottom:10px;">2. KİŞİ</p>
+                        <div class="field"><label>Ad</label><input id="n2" class="input" value="Partner" required/></div>
+                        <div class="field"><label>Doğum Tarihi</label><input id="d2" type="date" class="input" value="1997-08-15" required/></div>
+                        <div class="grid-2">
+                            <div class="field"><label>Saat</label><input id="t2" type="time" class="input" value="12:00"/></div>
+                            <div class="field"><label>Şehir</label><input id="p2" class="input" value="İstanbul"/></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <button type="submit" class="btn" id="synBtn">Uyumu Hesapla</button>
+                    <button type="button" class="btn btn-outline" onclick="copyInviteLink()">Davet Linki Oluştur</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="synResult" style="display:none;flex-direction:column;gap:18px;">
+            <div class="card-navy">
+                <span class="eyebrow">GENEL UYUM</span>
+                <div class="accent-bar"></div>
+                <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;">
+                    <span id="synOverall" style="font-size:48px;font-weight:900;color:#EAE3D5;">--%</span>
+                    <span id="synPairTitle" style="font-size:18px;font-weight:700;color:#F8F6F0;"></span>
+                </div>
+            </div>
+
+            <div class="grid-main">
+                <div class="card">
+                    <p class="eyebrow" style="margin-bottom:10px;">ALANLARA GÖRE</p>
+                    <div id="synBars"></div>
+                </div>
+                <div class="card">
+                    <p class="eyebrow" style="margin-bottom:10px;">YORUM</p>
+                    <p id="synAiText" style="white-space:pre-line;line-height:1.75;color:var(--text-secondary);"></p>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
+</main>
 
-<div class="footer">
-    Luminalis &copy; 2026 — Astroloji, Günlük Burç Yorumları ve Doğum Haritası Platformu
-</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 
+<script>
+const L = window.Luminalis;
+const prof = L.getProfile();
+const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
+
+// Davet linki ile gelindiyse 1. kişiyi otomatik doldur
+if (params.get("refTarih")) {
+    const refAd = params.get("refAd") || "Arkadaşın";
+    document.getElementById("n1").value = refAd;
+    document.getElementById("d1").value = params.get("refTarih");
+    if (params.get("refSaat")) document.getElementById("t1").value = params.get("refSaat");
+    if (params.get("refSehir")) document.getElementById("p1").value = params.get("refSehir");
+
+    document.getElementById("inviteHeading").textContent = `${refAd} seni İlişki Uyumu testine davet etti!`;
+    document.getElementById("inviteBanner").style.display = "block";
+    if (prof.isCustom) {
+        if (prof.name) document.getElementById("n2").value = prof.name;
+        document.getElementById("d2").value = prof.birthDate;
+        document.getElementById("t2").value = prof.birthTime || "12:00";
+        document.getElementById("p2").value = prof.birthPlace || "İstanbul";
+    }
+} else {
+    if (prof.name) document.getElementById("n1").value = prof.name;
+    if (prof.birthDate) document.getElementById("d1").value = prof.birthDate;
+    if (prof.birthTime) document.getElementById("t1").value = prof.birthTime;
+    if (prof.birthPlace) document.getElementById("p1").value = prof.birthPlace;
+}
+
+function copyInviteLink() {
+    const ad = encodeURIComponent(document.getElementById("n1").value.trim() || "Arkadaşın");
+    const tarih = encodeURIComponent(document.getElementById("d1").value || "1996-05-05");
+    const saat = encodeURIComponent(document.getElementById("t1").value || "12:00");
+    const sehir = encodeURIComponent(document.getElementById("p1").value.trim() || "İstanbul");
+    const url = `${window.location.origin}/uyum#refAd=${ad}&refTarih=${tarih}&refSaat=${saat}&refSehir=${sehir}`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+    }
+    document.getElementById("inviteUrlPreview").textContent = url;
+    document.getElementById("inviteCopiedBox").style.display = "flex";
+}
+
+async function calcSynastry(ev) {
+    ev.preventDefault();
+    const btn = document.getElementById("synBtn");
+    btn.disabled = true; btn.textContent = "Haritalar karşılaştırılıyor...";
+    try {
+        const res = await fetch("/api/astrology/synastry", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                my_name: document.getElementById("n1").value,
+                my_date: document.getElementById("d1").value,
+                my_time: document.getElementById("t1").value,
+                my_place: document.getElementById("p1").value,
+                partner_name: document.getElementById("n2").value,
+                partner_date: document.getElementById("d2").value,
+                partner_time: document.getElementById("t2").value,
+                partner_place: document.getElementById("p2").value
+            })
+        });
+        const d = await res.json();
+        const sc = d.synastry?.scores || {};
+        document.getElementById("synOverall").textContent = `%${sc.overall ?? 78}`;
+        document.getElementById("synPairTitle").textContent =
+            `${document.getElementById("n1").value} & ${document.getElementById("n2").value}`;
+
+        document.getElementById("synBars").innerHTML = [
+            { label: "Aşk", val: sc.love ?? 78 },
+            { label: "Tutku", val: sc.passion ?? 76 },
+            { label: "İletişim", val: sc.communication ?? 80 }
+        ].map(r => `
+            <div class="score-row">
+                <div class="score-head"><span>${r.label}</span><span>%${r.val}</span></div>
+                <div class="bar-track"><div class="bar-fill ${r.val >= 75 ? 'emerald' : ''}" style="width:${r.val}%"></div></div>
+            </div>
+        `).join("");
+
+        document.getElementById("synAiText").textContent = d.aiInterpretation || d.aiText || "";
+        document.getElementById("synResult").style.display = "flex";
+    } finally {
+        btn.disabled = false; btn.textContent = "Uyumu Hesapla";
+    }
+}
+</script>
 </body>
 </html>

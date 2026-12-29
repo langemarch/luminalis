@@ -33,12 +33,12 @@ public class AnalizRaporuServis {
     @Transactional
     public AnalizRaporu raporOlustur(String email) {
         Kullanici k = kullaniciRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Kullanici bulunamadi"));
+                .orElseThrow(() -> new RuntimeException("Kullanıcı bulunamadı"));
         KozmikArsiv arsiv = arsivRepository.findByKullanici(k)
-                .orElseThrow(() -> new RuntimeException("Takip listeniz bos"));
+                .orElseThrow(() -> new RuntimeException("Takip listeniz boş"));
         List<ArsivUrunu> kalemler = arsivUrunuRepository.findByArsiv(arsiv);
         if (kalemler.isEmpty()) {
-            throw new RuntimeException("Ozet olusturmak icin once takip listenize burc ekleyin");
+            throw new RuntimeException("Özet oluşturmak için önce takip listenize burç ekleyin");
         }
 
         AnalizRaporu rapor = new AnalizRaporu();
@@ -56,7 +56,7 @@ public class AnalizRaporuServis {
             ru.setRapor(rapor);
             ru.setModul(u.getModul());
             ru.setAdet(u.getAdet());
-            ru.setYorumOzeti(u.getModul().getBaslik() + " (Oncelik: " + u.getAdet() + ")");
+            ru.setYorumOzeti(u.getModul().getBaslik() + " (Öncelik: " + u.getAdet() + ")");
             raporUrunuRepository.save(ru);
         }
 
@@ -67,7 +67,7 @@ public class AnalizRaporuServis {
     @Transactional(readOnly = true)
     public List<AnalizRaporu> kullaniciRaporlariniGetir(String email) {
         Kullanici k = kullaniciRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Kullanici bulunamadi"));
+                .orElseThrow(() -> new RuntimeException("Kullanıcı bulunamadı"));
         return raporRepository.findByKullaniciOrderByOlusturmaZamaniDesc(k);
     }
 }

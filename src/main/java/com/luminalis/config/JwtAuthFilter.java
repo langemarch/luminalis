@@ -14,6 +14,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * Mobil uygulamadan gelen "Authorization: Bearer <token>" başlığını okur.
+ * Token geçerliyse kullanıcıyı Spring Security oturumuna tanıtır;
+ * böylece Controller sınıfları kimin istek attığını Principal üzerinden bilir.
+ */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 

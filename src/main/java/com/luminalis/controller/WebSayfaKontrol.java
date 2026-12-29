@@ -199,6 +199,8 @@ public class WebSayfaKontrol {
         model.addAttribute("aktifMenu", aktifMenu);
         if (principal != null) {
             model.addAttribute("kullaniciEmail", principal.getName());
+            kullaniciRepository.findByEmail(principal.getName())
+                    .ifPresent(k -> model.addAttribute("kullaniciRol", k.getRol()));
         }
     }
 

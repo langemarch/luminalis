@@ -1,200 +1,275 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Doğum Haritası Hesaplama - Luminalis</title>
-    <link rel="stylesheet" th:href="@{/css/site.css}"/>
-</head>
+<head th:replace="~{fragments/layout :: head('Doğum Haritası')}"></head>
 <body>
 
-<div class="navbar">
-    <a th:href="@{/}" class="navbar-brand">Luminalis</a>
-    <div class="navbar-links">
-        <a th:href="@{/}">Ana Sayfa</a>
-        <a th:href="@{/burclar}">Burç Yorumları</a>
-        <a th:href="@{/dogum-haritasi}" class="active">Doğum Haritası</a>
-        <a th:href="@{/fal}">Tarot ve Kahve Falı</a>
-        <a th:href="@{/uyum}">İlişki Uyumu</a>
-        <a th:href="@{/gunluk}">Notlarım</a>
-    </div>
-    <div class="navbar-auth">
-        <span th:if="${kullaniciEmail != null}">
-            <span class="user-badge" th:text="${kullaniciEmail}"></span>
-            <form th:action="@{/logout}" method="post" style="display:inline;margin-left:8px;">
-                <button type="submit" class="btn-logout">Çıkış Yap</button>
+<header th:replace="~{fragments/layout :: navbar('harita')}"></header>
+
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
+        <div>
+            <p class="eyebrow">ASTROLOJİ</p>
+            <h1 class="section-title" style="font-size:28px;margin-top:4px;">Doğum Haritası</h1>
+        </div>
+
+        <div class="card">
+            <form id="natalForm" onsubmit="calcNatal(event)">
+                <div class="grid-3">
+                    <div class="field">
+                        <label for="bDate">Doğum Tarihi</label>
+                        <input id="bDate" type="date" class="input" value="1996-05-05" required/>
+                    </div>
+                    <div class="field">
+                        <label for="bTime">Doğum Saati</label>
+                        <input id="bTime" type="time" class="input" value="14:30" required/>
+                    </div>
+                    <div class="field">
+                        <label for="bPlace">Doğum Şehri</label>
+                        <select id="bPlace" class="input">
+                            <option value="İstanbul" selected>İstanbul</option>
+                            <option value="Ankara">Ankara</option>
+                            <option value="İzmir">İzmir</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <button type="submit" class="btn" id="calcBtn">Doğum Haritamı Hesapla</button>
+                    <button type="button" class="btn btn-outline" id="aiNatalBtn" onclick="askNatalAi()" style="display:none;">Haritamı Yorumla</button>
+                    <button type="button" class="btn btn-outline" id="saveProfBtn" onclick="saveAsProfile()">Profilime Kaydet</button>
+                    <span id="saveMsg" class="muted" style="font-size:13px;"></span>
+                </div>
             </form>
-        </span>
-        <span th:if="${kullaniciEmail == null}">
-            <a th:href="@{/login}">Giriş Yap</a>
-            <a th:href="@{/kayit}" style="background-color:#15803d;">Kayıt Ol</a>
-        </span>
+        </div>
+
+        <!-- Sonuçlar -->
+        <div id="natalResult" style="display:none;flex-direction:column;gap:18px;">
+            <div class="grid-3" id="bigThreeRow"></div>
+
+            <!-- Harita çarkı ve elementler -->
+            <div class="grid-2">
+                <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+                    <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+                        <p class="eyebrow">HARİTAN</p>
+                        <span class="pill">12 ev, 10 gezegen</span>
+                    </div>
+                    <div id="wheelWrap" style="width:100%;"></div>
+                    <p class="muted" style="font-size:12.5px;text-align:center;">
+                        Sembolün üzerine gelince gezegenin yeri yazar. Kırmızı halka retro demektir.
+                    </p>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:16px;">
+                    <div class="card">
+                        <p class="eyebrow" style="margin-bottom:10px;">ELEMENTLER</p>
+                        <div id="elementsBox"></div>
+                    </div>
+                    <div class="card">
+                        <p class="eyebrow" style="margin-bottom:10px;">NİTELİKLER</p>
+                        <div id="modalityBox"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-main">
+                <div class="card">
+                    <p class="eyebrow" style="margin-bottom:10px;">GEZEGENLER VE EVLER</p>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Gezegen</th><th>Burç &amp; Derece</th><th>Element</th><th>Ev</th></tr>
+                            </thead>
+                            <tbody id="planetsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <p class="eyebrow" style="margin-bottom:10px;">AÇILAR</p>
+                    <div id="aspectsBox" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+            </div>
+
+            <!-- Aynı burçtan ünlüler -->
+            <div class="card">
+                <p class="eyebrow" style="margin-bottom:4px;">AYNI BURÇTAN ÜNLÜLER</p>
+                <h2 style="font-size:19px;margin-bottom:14px;" id="twinsHeading">Aynı Burçtan Ünlüler</h2>
+                <div class="grid-3" id="twinsRow"></div>
+            </div>
+
+            <!-- Yorum -->
+            <div id="natalAiCard" class="card-navy" style="display:none;">
+                <span class="eyebrow">HARİTANIN YORUMU</span>
+                <div class="accent-bar"></div>
+                <p id="natalAiText" style="white-space:pre-line;line-height:1.75;color:#F8F6F0;font-size:15px;"></p>
+            </div>
+        </div>
     </div>
-</div>
+</main>
 
-<div class="container">
-    <h1 class="page-title">Doğum Haritası ve Yükselen Burç Hesaplama</h1>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 
-    <div th:if="${kayitMesaji != null}" class="alert-success" th:text="${kayitMesaji}"></div>
+<script>
+const L = window.Luminalis;
+const prof = L.getProfile();
+document.getElementById("bDate").value = prof.birthDate || "1996-05-05";
+document.getElementById("bTime").value = prof.birthTime || "14:30";
 
-    <div class="card">
-        <h3>Doğum Bilgileri Formu</h3>
-        <form th:action="@{/dogum-haritasi}" method="post" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:14px;align-items:flex-end;">
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="dogumTarihi">Doğum Tarihi</label>
-                <input type="date" id="dogumTarihi" name="dogumTarihi" class="form-control" th:value="${dogumTarihi}" required="required"/>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="dogumSaati">Doğum Saati</label>
-                <input type="time" id="dogumSaati" name="dogumSaati" class="form-control" th:value="${dogumSaati}" required="required"/>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="dogumYeri">Doğum Şehri (81 İl)</label>
-                <select id="dogumYeri" name="dogumYeri" class="form-control">
-                    <option th:each="s : ${sehirler}" th:value="${s}" th:text="${s}" th:selected="${s == dogumYeri}"></option>
-                </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-                <label for="dogumIlce">Doğum İlçesi</label>
-                <select id="dogumIlce" name="dogumIlce" class="form-control">
-                    <option th:each="i : ${ilceler}" th:value="${i}" th:text="${i}"></option>
-                </select>
-            </div>
-            <div>
-                <button type="submit" id="haritaHesaplaBtn" class="btn">Haritayı Hesapla</button>
-            </div>
-        </form>
-    </div>
+let lastChart = null;
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var ilSelect = document.getElementById('dogumYeri');
-            var ilceSelect = document.getElementById('dogumIlce');
-            if (!ilSelect || !ilceSelect) return;
+async function loadCities() {
+    try {
+        const res = await fetch("/api/astrology/cities");
+        const d = await res.json();
+        const sel = document.getElementById("bPlace");
+        const target = prof.birthPlace || "İstanbul";
+        if (Array.isArray(d.cities) && d.cities.length) {
+            sel.innerHTML = d.cities.map(c => `<option value="${c}" ${c === target ? 'selected' : ''}>${c}</option>`).join("");
+        }
+    } catch (e) {}
+}
 
-            function ilceleriYukle(il) {
-                if (!il) { ilceSelect.innerHTML = ''; return; }
-                fetch('/api/ilceler?il=' + encodeURIComponent(il))
-                    .then(function (r) { return r.json(); })
-                    .then(function (d) {
-                        ilceSelect.innerHTML = '';
-                        (d.ilceler || []).forEach(function (ad) {
-                            var o = document.createElement('option');
-                            o.value = ad;
-                            o.textContent = ad;
-                            ilceSelect.appendChild(o);
-                        });
-                    })
-                    .catch(function () {});
-            }
+function saveAsProfile() {
+    const date = document.getElementById("bDate").value;
+    const time = document.getElementById("bTime").value;
+    const place = document.getElementById("bPlace").value;
+    L.saveProfile({ birthDate: date, birthTime: time, birthPlace: place });
+    document.getElementById("saveMsg").textContent = "Doğum bilgilerin kaydedildi.";
+    setTimeout(() => { document.getElementById("saveMsg").textContent = ""; }, 3500);
+}
 
-            ilSelect.addEventListener('change', function () {
-                ilceleriYukle(ilSelect.value);
-            });
+async function calcNatal(ev) {
+    if (ev) ev.preventDefault();
+    const date = document.getElementById("bDate").value;
+    const time = document.getElementById("bTime").value;
+    const place = document.getElementById("bPlace").value;
+
+    const btn = document.getElementById("calcBtn");
+    btn.disabled = true;
+    btn.textContent = "Hesaplanıyor...";
+
+    try {
+        const res = await fetch("/api/astrology/natal-chart", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ date, time, place })
         });
-    </script>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <h3 style="margin:0;">Harita Değerlendirme Özeti</h3>
-            <span class="badge badge-hava" th:text="${dogumYeri} + ' (' + ${koordinatBilgi} + ')'">İstanbul (41.01° K, 28.98° D)</span>
-        </div>
-        <p th:text="${haritaOzeti}" style="margin-bottom:14px;"></p>
-        <div class="grid-4" style="margin-bottom:16px;">
-            <div class="stat-box">
-                <div class="stat-label">Güneş Burcu</div>
-                <div class="stat-value" style="font-size:20px;" th:text="${gunesBurcu}">Boğa</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Ay Burcu</div>
-                <div class="stat-value" style="font-size:20px;" th:text="${ayBurcu}">Terazi</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Yükselen Burç (ASC)</div>
-                <div class="stat-value" style="font-size:20px;" th:text="${yukselenBurc}">Başak</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Tepe Noktası (MC)</div>
-                <div class="stat-value" style="font-size:20px;" th:text="${tepeNoktasi}">İkizler</div>
-            </div>
-        </div>
+        const chart = await res.json();
+        lastChart = chart;
 
-        <div class="grid-4">
-            <div class="stat-box">
-                <div class="stat-label">Ateş Elementi</div>
-                <div style="font-weight:700;color:#b91c1c;margin-top:4px;" th:text="'%' + ${atesYuzde}">%20</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${atesYuzde} + '%;background-color:#dc2626;'"></div></div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Toprak Elementi</div>
-                <div style="font-weight:700;color:#166534;margin-top:4px;" th:text="'%' + ${toprakYuzde}">%30</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${toprakYuzde} + '%;background-color:#15803d;'"></div></div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Hava Elementi</div>
-                <div style="font-weight:700;color:#1d4ed8;margin-top:4px;" th:text="'%' + ${havaYuzde}">%30</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${havaYuzde} + '%;background-color:#2563eb;'"></div></div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Su Elementi</div>
-                <div style="font-weight:700;color:#0e7490;margin-top:4px;" th:text="'%' + ${suYuzde}">%20</div>
-                <div class="progress-track"><div class="progress-fill" th:style="'width:' + ${suYuzde} + '%;background-color:#0e7490;'"></div></div>
-            </div>
-        </div>
-    </div>
+        const planets = chart.planets || [];
+        const sun = planets.find(p => p.id === "sun") || {};
+        const moon = planets.find(p => p.id === "moon") || {};
+        const asc = chart.ascendant || {};
 
-    <div class="grid-2">
-        <div class="card">
-            <h3>Gezegen Konumları ve Ev Yerleşimleri</h3>
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>Gezegen</th>
-                    <th>Burç</th>
-                    <th>Derece</th>
-                    <th>Ev</th>
-                    <th>Anlamı</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="g : ${gezegenler}">
-                    <td th:text="${g.ad}" style="font-weight:bold;">Güneş</td>
-                    <td th:text="${g.burc}">Boğa</td>
-                    <td th:text="${g.derece}">15°</td>
-                    <td th:text="${g.ev}">1. Ev</td>
-                    <td th:text="${g.aciklama}">Açıklama</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
+        document.getElementById("bigThreeRow").innerHTML = [
+            { label: "GÜNEŞ BURCUN", val: sun.signName || "—", sub: sun.formatted || "" },
+            { label: "AY BURCUN", val: moon.signName || "—", sub: moon.formatted || "" },
+            { label: "YÜKSELEN BURCUN", val: asc.signName || "—", sub: `${asc.signName || ''} ${asc.degree ?? 0}°` }
+        ].map(b => `
+            <div class="card">
+                <p class="eyebrow">${b.label}</p>
+                <h2 style="font-size:26px;font-weight:900;margin-top:6px;">${b.val}</h2>
+                <p class="muted" style="font-size:13px;margin-top:2px;">${b.sub}</p>
+            </div>
+        `).join("");
 
-        <div class="card">
-            <h3>Gezegenler Arası Temel Açılar</h3>
-            <table class="table">
-                <thead>
-                <tr>
-                    <th>1. Gezegen</th>
-                    <th>2. Gezegen</th>
-                    <th>Açı Türü</th>
-                    <th>Sapma</th>
-                    <th>Yorum</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="a : ${acilar}">
-                    <td th:text="${a.gezegen1}" style="font-weight:bold;">Güneş</td>
-                    <td th:text="${a.gezegen2}" style="font-weight:bold;">Ay</td>
-                    <td th:text="${a.aciTuru}">Üçgen (120°)</td>
-                    <td th:text="${a.orb}">1.6°</td>
-                    <td th:text="${a.etki}">Etki</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+        document.getElementById("wheelWrap").innerHTML = L.renderNatalWheelSVG(chart);
 
-<div class="footer">
-    Luminalis &copy; 2026 — Astroloji, Günlük Burç Yorumları ve Doğum Haritası Platformu
-</div>
+        document.getElementById("planetsBody").innerHTML = planets.map(p => `
+            <tr>
+                <td><strong>${p.name}</strong>${p.isRetrograde ? ' <span class="pill" style="color:var(--crimson);">Retro</span>' : ''}</td>
+                <td>${p.formatted}</td>
+                <td>${p.element}</td>
+                <td>${p.house}. Ev</td>
+            </tr>
+        `).join("");
 
+        const counts = { "Ateş": 0, "Toprak": 0, "Hava": 0, "Su": 0 };
+        const mods = { "Öncü": 0, "Sabit": 0, "Değişken": 0 };
+        planets.forEach(p => {
+            if (counts[p.element] !== undefined) counts[p.element]++;
+            const sm = L.signById(p.signId || p.signName);
+            if (sm && mods[sm.modality] !== undefined) mods[sm.modality]++;
+        });
+        const total = Math.max(planets.length, 1);
+
+        document.getElementById("elementsBox").innerHTML = Object.entries(counts).map(([el, cnt]) => {
+            const pct = Math.round((cnt / total) * 100);
+            return `
+                <div class="score-row">
+                    <div class="score-head"><span>${el}</span><span>${cnt} gezegen (%${pct})</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                </div>`;
+        }).join("");
+
+        document.getElementById("modalityBox").innerHTML = Object.entries(mods).map(([m, cnt]) => {
+            const pct = Math.round((cnt / total) * 100);
+            return `
+                <div class="score-row">
+                    <div class="score-head"><span>${m}</span><span>${cnt} gezegen (%${pct})</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                </div>`;
+        }).join("");
+
+        const aspects = (chart.aspects || []).slice(0, 8);
+        document.getElementById("aspectsBox").innerHTML = aspects.map(a => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13.5px;">
+                <span><strong>${a.symbol || ''}</strong> ${a.planet1} ${a.aspectName} ${a.planet2}</span>
+                <span class="pill">${a.nature}</span>
+            </div>
+        `).join("");
+
+        const sunMeta = L.signById(sun.signId || sun.signName);
+        const twins = L.CELEBRITIES[sunMeta.id] || L.CELEBRITIES.taurus;
+        document.getElementById("twinsHeading").textContent = `${sunMeta.name} Burcundan Ünlüler`;
+        document.getElementById("twinsRow").innerHTML = twins.map(t => `
+            <div class="card-soft" style="display:flex;flex-direction:column;gap:5px;">
+                <span class="eyebrow">${t.role.toLocaleUpperCase("tr-TR")}</span>
+                <strong style="font-size:16px;color:var(--navy);">${t.name}</strong>
+                <p class="muted" style="font-size:13px;">${t.trait}</p>
+            </div>
+        `).join("");
+
+        document.getElementById("natalResult").style.display = "flex";
+        document.getElementById("aiNatalBtn").style.display = "inline-flex";
+        document.getElementById("natalAiCard").style.display = "none";
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Doğum Haritamı Hesapla";
+    }
+}
+
+async function askNatalAi() {
+    if (!lastChart) return;
+    const btn = document.getElementById("aiNatalBtn");
+    btn.disabled = true;
+    btn.textContent = "Yorumlanıyor...";
+    const sun = (lastChart.planets || []).find(p => p.id === "sun") || {};
+    const moon = (lastChart.planets || []).find(p => p.id === "moon") || {};
+
+    try {
+        const res = await fetch("/api/ai/natal", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                date: lastChart.date,
+                time: lastChart.time,
+                place: lastChart.place,
+                sunSign: sun.signName,
+                moonSign: moon.signName,
+                risingSign: lastChart.ascendant?.signName
+            })
+        });
+        const d = await res.json();
+        document.getElementById("natalAiText").textContent = d.interpretation || d.detail || "Yorum alınamadı.";
+        document.getElementById("natalAiCard").style.display = "block";
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Haritamı Yorumla";
+    }
+}
+
+loadCities().then(() => calcNatal());
+</script>
 </body>
 </html>

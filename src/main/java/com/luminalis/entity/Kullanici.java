@@ -26,6 +26,8 @@ public class Kullanici {
     private String dogumBilgisiJson = "{}";
 
     private Boolean premium = false;
+    private Integer krediBakiyesi = 10;
+    private String sonGunlukKrediTarihi = "";
     private LocalDateTime olusturmaZamani = LocalDateTime.now();
 
     public Long getId() { return id; }
@@ -42,6 +44,10 @@ public class Kullanici {
     public void setDogumBilgisiJson(String dogumBilgisiJson) { this.dogumBilgisiJson = dogumBilgisiJson; }
     public Boolean getPremium() { return premium; }
     public void setPremium(Boolean premium) { this.premium = premium; }
+    public Integer getKrediBakiyesi() { return krediBakiyesi != null ? krediBakiyesi : 10; }
+    public void setKrediBakiyesi(Integer krediBakiyesi) { this.krediBakiyesi = krediBakiyesi; }
+    public String getSonGunlukKrediTarihi() { return sonGunlukKrediTarihi != null ? sonGunlukKrediTarihi : ""; }
+    public void setSonGunlukKrediTarihi(String sonGunlukKrediTarihi) { this.sonGunlukKrediTarihi = sonGunlukKrediTarihi; }
     public LocalDateTime getOlusturmaZamani() { return olusturmaZamani; }
     public void setOlusturmaZamani(LocalDateTime olusturmaZamani) { this.olusturmaZamani = olusturmaZamani; }
 }

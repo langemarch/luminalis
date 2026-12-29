@@ -1,142 +1,147 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Burç Yorumları - Luminalis</title>
-    <link rel="stylesheet" th:href="@{/css/site.css}"/>
-</head>
+<head th:replace="~{fragments/layout :: head('Burç Yorumları')}"></head>
 <body>
 
-<div class="navbar">
-    <a th:href="@{/}" class="navbar-brand">Luminalis</a>
-    <div class="navbar-links">
-        <a th:href="@{/}">Ana Sayfa</a>
-        <a th:href="@{/burclar}" class="active">Burç Yorumları</a>
-        <a th:href="@{/dogum-haritasi}">Doğum Haritası</a>
-        <a th:href="@{/fal}">Tarot ve Kahve Falı</a>
-        <a th:href="@{/uyum}">İlişki Uyumu</a>
-        <a th:href="@{/gunluk}">Notlarım</a>
-    </div>
-    <div class="navbar-auth">
-        <span th:if="${kullaniciEmail != null}">
-            <span class="user-badge" th:text="${kullaniciEmail}"></span>
-            <form th:action="@{/logout}" method="post" style="display:inline;margin-left:8px;">
-                <button type="submit" class="btn-logout">Çıkış Yap</button>
-            </form>
-        </span>
-        <span th:if="${kullaniciEmail == null}">
-            <a th:href="@{/login}">Giriş Yap</a>
-            <a th:href="@{/kayit}" style="background-color:#15803d;">Kayıt Ol</a>
-        </span>
-    </div>
-</div>
+<header th:replace="~{fragments/layout :: navbar('burclar')}"></header>
 
-<div class="container">
-    <h1 class="page-title">12 Burç Günlük, Haftalık ve Aylık Yorumları</h1>
-
-    <div class="card" style="padding:12px 16px;">
-        <div class="zodiac-bar">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <a th:each="b : ${burclar}"
-                   th:href="@{/burclar(burc=${b}, donem=${seciliDonem})}"
-                   th:text="${b}"
-                   class="zodiac-btn"
-                   th:classappend="${b == seciliBurc} ? ' active' : ''">Burç</a>
-            </div>
-            <div style="display:flex;gap:6px;">
-                <a th:href="@{/burclar(burc=${seciliBurc}, donem='Günlük')}" class="filter-pill" th:classappend="${seciliDonem == 'Günlük'} ? ' active' : ''">Günlük</a>
-                <a th:href="@{/burclar(burc=${seciliBurc}, donem='Haftalık')}" class="filter-pill" th:classappend="${seciliDonem == 'Haftalık'} ? ' active' : ''">Haftalık</a>
-                <a th:href="@{/burclar(burc=${seciliBurc}, donem='Aylık')}" class="filter-pill" th:classappend="${seciliDonem == 'Aylık'} ? ' active' : ''">Aylık</a>
-            </div>
-        </div>
-    </div>
-
-    <div class="grid-main">
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
         <div>
-            <div class="card">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <h2 th:text="${seciliBurc} + ' Burcu ' + ${seciliDonem} + ' Yorumu'" style="margin:0;">Koç Burcu Günlük Yorumu</h2>
-                    <span class="badge badge-hava" th:text="${tarihAraligi}">21 Mart - 20 Nisan</span>
-                </div>
-                <p th:text="${genelYorum}" style="font-size:15px;margin-bottom:16px;"></p>
+            <p class="eyebrow">12 BURÇ</p>
+            <h1 class="section-title" style="font-size:28px;margin-top:4px;">Burç Yorumları</h1>
+        </div>
 
-                <div class="grid-3" style="margin-bottom:16px;">
-                    <div class="card" style="margin-bottom:0;background-color:#f8fafc;">
-                        <h3 style="font-size:15px;color:#1b3266;">Aşk ve İlişkiler</h3>
-                        <p th:text="${askYorumu}" class="muted" style="margin-bottom:0;font-size:13.5px;"></p>
-                    </div>
-                    <div class="card" style="margin-bottom:0;background-color:#f8fafc;">
-                        <h3 style="font-size:15px;color:#1b3266;">İş ve Kariyer</h3>
-                        <p th:text="${kariyerYorumu}" class="muted" style="margin-bottom:0;font-size:13.5px;"></p>
-                    </div>
-                    <div class="card" style="margin-bottom:0;background-color:#f8fafc;">
-                        <h3 style="font-size:15px;color:#1b3266;">Sağlık ve Enerji</h3>
-                        <p th:text="${saglikYorumu}" class="muted" style="margin-bottom:0;font-size:13.5px;"></p>
-                    </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="chip-row" id="signChips"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                <div class="segmented" id="periodSeg">
+                    <button type="button" class="seg-btn active" data-p="daily" onclick="setPeriod('daily')">Günlük</button>
+                    <button type="button" class="seg-btn" data-p="weekly" onclick="setPeriod('weekly')">Haftalık</button>
+                    <button type="button" class="seg-btn" data-p="monthly" onclick="setPeriod('monthly')">Aylık</button>
                 </div>
-
-                <table class="table">
-                    <tbody>
-                    <tr>
-                        <th style="width:190px;">Element ve Nitelik</th>
-                        <td th:text="${element} + ' Grubu — ' + ${nitelik}">Ateş — Öncü</td>
-                    </tr>
-                    <tr>
-                        <th>Yönetici Gezegen</th>
-                        <td th:text="${gezegen}">Mars</td>
-                    </tr>
-                    <tr>
-                        <th>Odak Konusu</th>
-                        <td th:text="${odakKonusu}"></td>
-                    </tr>
-                    <tr>
-                        <th>Günün Tavsiyesi</th>
-                        <td th:text="${tavsiye}"></td>
-                    </tr>
-                    <tr>
-                        <th>Uyumlu Burçlar</th>
-                        <td th:text="${uyumluBurclar}">Aslan, Yay</td>
-                    </tr>
-                    <tr>
-                        <th>Uğurlu Renk ve Sayı</th>
-                        <td th:text="${ugurluRenk} + '  |  Uğurlu Sayı: ' + ${ugurluSayi}"></td>
-                    </tr>
-                    </tbody>
-                </table>
+                <span class="muted" id="horoDateLabel" style="font-size:13px;">—</span>
             </div>
         </div>
 
-        <div class="card">
-            <h3>Dönem Puan Tablosu</h3>
-            <div class="stat-box" style="margin-bottom:12px;">
-                <div class="stat-label">Aşk ve İlişkiler</div>
-                <div class="stat-value" th:text="'%' + ${askPuani}">%85</div>
-                <div class="progress-track">
-                    <div class="progress-fill" th:style="'width:' + ${askPuani} + '%'"></div>
+        <!-- Genel puan -->
+        <div class="card-navy">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+                <div>
+                    <span class="eyebrow" id="bEyebrow">BOĞA BURCU · GÜNLÜK</span>
+                    <div class="accent-bar"></div>
+                    <div style="display:flex;align-items:baseline;gap:10px;">
+                        <span id="bScore" style="font-size:48px;font-weight:900;letter-spacing:-1.5px;color:#EAE3D5;">--</span>
+                        <span style="color:#CBD5E1;font-weight:600;" id="bMood">/ 100 · Yükleniyor...</span>
+                    </div>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <span class="sky-pill" id="bLuckyNum">Uğurlu Sayı: —</span>
+                    <span class="sky-pill" id="bLuckyColor">Renk: —</span>
                 </div>
             </div>
-            <div class="stat-box" style="margin-bottom:12px;">
-                <div class="stat-label">İş ve Kariyer</div>
-                <div class="stat-value" th:text="'%' + ${kariyerPuani}">%88</div>
-                <div class="progress-track">
-                    <div class="progress-fill" th:style="'width:' + ${kariyerPuani} + '%;background-color:#15803d;'"></div>
+        </div>
+
+        <div class="grid-main">
+            <div style="display:flex;flex-direction:column;gap:16px;">
+                <div class="card">
+                    <p class="eyebrow" style="margin-bottom:8px;">YORUM</p>
+                    <p id="bGeneral" style="font-size:15px;line-height:1.75;color:var(--text-secondary);">Yükleniyor...</p>
+                </div>
+                <div class="card-soft">
+                    <p class="eyebrow" style="margin-bottom:6px;">TAVSİYE</p>
+                    <p id="bAdvice" style="font-weight:600;color:var(--navy);line-height:1.65;">—</p>
                 </div>
             </div>
-            <div class="stat-box">
-                <div class="stat-label">Genel Enerji ve Sağlık</div>
-                <div class="stat-value" th:text="'%' + ${saglikPuani}">%80</div>
-                <div class="progress-track">
-                    <div class="progress-fill" th:style="'width:' + ${saglikPuani} + '%;background-color:#0e7490;'"></div>
-                </div>
+
+            <div class="card">
+                <p class="eyebrow" style="margin-bottom:10px;">ALANLARA GÖRE</p>
+                <div id="bCategories"></div>
             </div>
         </div>
     </div>
-</div>
+</main>
 
-<div class="footer">
-    Luminalis &copy; 2026 — Astroloji, Günlük Burç Yorumları ve Doğum Haritası Platformu
-</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 
+<script>
+const SIGNS = [
+    { id: "aries", name: "Koç" }, { id: "taurus", name: "Boğa" }, { id: "gemini", name: "İkizler" },
+    { id: "cancer", name: "Yengeç" }, { id: "leo", name: "Aslan" }, { id: "virgo", name: "Başak" },
+    { id: "libra", name: "Terazi" }, { id: "scorpio", name: "Akrep" }, { id: "sagittarius", name: "Yay" },
+    { id: "capricorn", name: "Oğlak" }, { id: "aquarius", name: "Kova" }, { id: "pisces", name: "Balık" }
+];
+
+const params = new URLSearchParams(window.location.search);
+const rawBurc = (params.get("burc") || "").toLocaleLowerCase("tr-TR");
+const matched = SIGNS.find(s => s.id === rawBurc || s.name.toLocaleLowerCase("tr-TR") === rawBurc);
+let curSign = matched ? matched.id : (window.Luminalis.getProfile().sunSign || "taurus");
+let curPeriod = "daily";
+
+function renderSignChips() {
+    document.getElementById("signChips").innerHTML = SIGNS.map(s =>
+        `<button type="button" class="chip ${s.id === curSign ? 'active' : ''}" onclick="setSign('${s.id}')">${s.name}</button>`
+    ).join("");
+}
+
+function setSign(id) { curSign = id; renderSignChips(); loadHoroscope(); }
+
+function setPeriod(p) {
+    curPeriod = p;
+    document.querySelectorAll("#periodSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.p === p));
+    loadHoroscope();
+}
+
+function donemEtiketi() {
+    const bugun = new Date();
+    if (curPeriod === "weekly") return "Bu hafta";
+    if (curPeriod === "monthly") return bugun.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+    return bugun.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+}
+
+let istekNo = 0;
+
+async function loadHoroscope() {
+    const buIstek = ++istekNo; // hızlı burç değiştirince eski cevap ekrana yazılmasın
+    const s = SIGNS.find(x => x.id === curSign) || SIGNS[1];
+    const pLabel = curPeriod === "weekly" ? "HAFTALIK" : (curPeriod === "monthly" ? "AYLIK" : "GÜNLÜK");
+    document.getElementById("bEyebrow").textContent = `${s.name.toLocaleUpperCase("tr-TR")} BURCU · ${pLabel}`;
+    document.getElementById("bGeneral").textContent = "Yorum yükleniyor...";
+
+    try {
+        const res = await fetch(`/api/astrology/horoscope?sign=${curSign}&period=${curPeriod}`);
+        if (!res.ok) throw new Error(res.status);
+        const d = await res.json();
+        if (buIstek !== istekNo) return;
+        document.getElementById("bScore").textContent = d.overallScore ?? "--";
+        document.getElementById("bMood").textContent = `/ 100 · ${d.mood || ''}`;
+        document.getElementById("horoDateLabel").textContent = donemEtiketi();
+        document.getElementById("bLuckyNum").textContent = `Uğurlu Sayı: ${d.luckyNumber ?? "—"}`;
+        document.getElementById("bLuckyColor").textContent = `Renk: ${d.luckyColor ?? "—"}`;
+        document.getElementById("bGeneral").textContent = d.general || "";
+        document.getElementById("bAdvice").textContent = d.advice || "";
+
+        const cats = d.categories || [];
+        document.getElementById("bCategories").innerHTML = cats.map(c => {
+            const pct = Math.min(100, Math.round((Number(c.score || 3) / 5) * 100));
+            return `
+                <div class="score-row">
+                    <div class="score-head">
+                        <span>${window.Luminalis.esc(c.label)}</span>
+                        <span>%${pct}</span>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill ${pct >= 75 ? 'emerald' : ''}" style="width:${pct}%"></div></div>
+                    <p class="muted" style="font-size:12.5px;">${window.Luminalis.esc(c.text || '')}</p>
+                </div>`;
+        }).join("");
+    } catch (e) {
+        if (buIstek !== istekNo) return;
+        document.getElementById("bGeneral").textContent = "Yorum yüklenemedi, lütfen tekrar deneyin.";
+    }
+}
+
+renderSignChips();
+loadHoroscope();
+</script>
 </body>
 </html>

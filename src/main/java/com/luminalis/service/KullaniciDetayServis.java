@@ -8,6 +8,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
+
 @Service
 public class KullaniciDetayServis implements UserDetailsService {
 
@@ -19,8 +21,8 @@ public class KullaniciDetayServis implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        Kullanici k = kullaniciRepository.findByEmail(email.toLowerCase().strip())
-                .orElseThrow(() -> new UsernameNotFoundException("Kullanici bulunamadi: " + email));
+        Kullanici k = kullaniciRepository.findByEmail(email.toLowerCase(Locale.ROOT).strip())
+                .orElseThrow(() -> new UsernameNotFoundException("Kullanıcı bulunamadı: " + email));
         String rol = (k.getRol() != null && !k.getRol().isBlank()) ? k.getRol() : "USER";
         return User.withUsername(k.getEmail())
                 .password(k.getSifre())

@@ -37,7 +37,7 @@ public class KozmikArsivServis {
     @Transactional(readOnly = true)
     public List<ArsivUrunu> arsivUrunleriniGetir(String email) {
         Kullanici k = kullaniciRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Bulunamadi: " + email));
+                .orElseThrow(() -> new UsernameNotFoundException("Bulunamadı: " + email));
         KozmikArsiv arsiv = arsivRepository.findByKullanici(k).orElse(null);
         if (arsiv == null) {
             return List.of();
@@ -57,7 +57,7 @@ public class KozmikArsivServis {
     @Transactional
     public ArsivUrunu arsiveEkle(String email, Long modulId) {
         Kullanici k = kullaniciRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Bulunamadi: " + email));
+                .orElseThrow(() -> new UsernameNotFoundException("Bulunamadı: " + email));
         KozmikArsiv arsiv = arsivRepository.findByKullanici(k).orElse(null);
         if (arsiv == null) {
             arsiv = new KozmikArsiv();
@@ -65,7 +65,7 @@ public class KozmikArsivServis {
             arsiv = arsivRepository.save(arsiv);
         }
         AstroModul modul = modulRepository.findById(modulId)
-                .orElseThrow(() -> new RuntimeException("Analiz modulu bulunamadi: " + modulId));
+                .orElseThrow(() -> new RuntimeException("Analiz modülü bulunamadı: " + modulId));
         ArsivUrunu urun = arsivUrunuRepository.findByArsivAndModul(arsiv, modul).orElse(null);
         if (urun == null) {
             urun = new ArsivUrunu();
@@ -81,9 +81,9 @@ public class KozmikArsivServis {
     @Transactional
     public void arsivdenAzalt(String email, Long urunId) {
         ArsivUrunu urun = arsivUrunuRepository.findById(urunId)
-                .orElseThrow(() -> new RuntimeException("Arsiv kalemi bulunamadi"));
+                .orElseThrow(() -> new RuntimeException("Arşiv kalemi bulunamadı"));
         if (!urun.getArsiv().getKullanici().getEmail().equalsIgnoreCase(email)) {
-            throw new RuntimeException("Yetkisiz islem");
+            throw new RuntimeException("Yetkisiz işlem");
         }
         if (urun.getAdet() > 1) {
             urun.setAdet(urun.getAdet() - 1);
@@ -96,9 +96,9 @@ public class KozmikArsivServis {
     @Transactional
     public void arsivdenSil(String email, Long urunId) {
         ArsivUrunu urun = arsivUrunuRepository.findById(urunId)
-                .orElseThrow(() -> new RuntimeException("Arsiv kalemi bulunamadi"));
+                .orElseThrow(() -> new RuntimeException("Arşiv kalemi bulunamadı"));
         if (!urun.getArsiv().getKullanici().getEmail().equalsIgnoreCase(email)) {
-            throw new RuntimeException("Yetkisiz islem");
+            throw new RuntimeException("Yetkisiz işlem");
         }
         arsivUrunuRepository.delete(urun);
     }

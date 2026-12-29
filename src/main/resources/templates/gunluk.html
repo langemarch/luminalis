@@ -1,133 +1,103 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Notlarım ve Kayıtlı Analizlerim - Luminalis</title>
-    <link rel="stylesheet" th:href="@{/css/site.css}"/>
-</head>
+<head th:replace="~{fragments/layout :: head('Notlarım')}"></head>
 <body>
 
-<div class="navbar">
-    <a th:href="@{/}" class="navbar-brand">Luminalis</a>
-    <div class="navbar-links">
-        <a th:href="@{/}">Ana Sayfa</a>
-        <a th:href="@{/burclar}">Burç Yorumları</a>
-        <a th:href="@{/dogum-haritasi}">Doğum Haritası</a>
-        <a th:href="@{/fal}">Tarot ve Kahve Falı</a>
-        <a th:href="@{/uyum}">İlişki Uyumu</a>
-        <a th:href="@{/gunluk}" class="active">Notlarım</a>
-    </div>
-    <div class="navbar-auth">
-        <span th:if="${kullaniciEmail != null}">
-            <span class="user-badge" th:text="${kullaniciEmail}"></span>
-            <form th:action="@{/logout}" method="post" style="display:inline;margin-left:8px;">
-                <button type="submit" class="btn-logout">Çıkış Yap</button>
-            </form>
-        </span>
-    </div>
-</div>
+<header th:replace="~{fragments/layout :: navbar('gunluk')}"></header>
 
-<div class="container">
-    <h1 class="page-title">Kişisel Astroloji Günlüğüm ve Kayıtlı Analizlerim</h1>
-
-    <div class="grid-main">
-        <!-- SOL: NOT EKLEME VE LİSTELEME -->
+<main class="page-main">
+    <div class="container" style="display:flex;flex-direction:column;gap:20px;">
         <div>
-            <div class="card">
-                <h3>Yeni Not Ekle</h3>
-                <form th:action="@{/gunluk/ekle}" method="post">
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label for="baslik">Tarih / Başlık</label>
-                            <input type="text" id="baslik" name="baslik" class="form-control" th:value="${bugun}" required="required"/>
-                        </div>
-                        <div class="form-group">
-                            <label for="duyguDurumu">Genel Durum</label>
-                            <select id="duyguDurumu" name="duyguDurumu" class="form-control">
-                                <option value="Dengeli">Dengeli</option>
-                                <option value="Mutlu">Mutlu</option>
-                                <option value="Yoğun">Yoğun</option>
-                                <option value="Düşünceli">Düşünceli</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="icerik">Not İçeriği</label>
-                        <textarea id="icerik" name="icerik" rows="3" class="form-control"
-                                  placeholder="Bugünkü gökyüzü ve kişisel gözlemlerinizi buraya kaydedebilirsiniz..." required="required"></textarea>
-                    </div>
-                    <button type="submit" id="notKaydetBtn" class="btn">Notu Kaydet</button>
-                </form>
-            </div>
-
-            <div class="card">
-                <h3>Kayıtlı Notlarım</h3>
-                <div th:if="${#lists.isEmpty(notlar)}" class="alert-info">
-                    Henüz kaydedilmiş bir notunuz bulunmuyor.
-                </div>
-                <table class="table" th:if="${!#lists.isEmpty(notlar)}">
-                    <thead>
-                    <tr>
-                        <th>Başlık / Tarih</th>
-                        <th>Durum</th>
-                        <th>Not İçeriği</th>
-                        <th>İşlem</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="n : ${notlar}">
-                        <td th:text="${n.title}" style="font-weight:bold;">2026-11-19</td>
-                        <td th:text="${n.mood}">Dengeli</td>
-                        <td th:text="${n.content}">Not</td>
-                        <td>
-                            <form th:action="@{/gunluk/sil}" method="post" style="display:inline;">
-                                <input type="hidden" name="notId" th:value="${n.id}"/>
-                                <button type="submit" class="btn-sm btn-danger">Sil</button>
-                            </form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
+            <p class="eyebrow">HESABIM</p>
+            <h1 class="section-title" style="font-size:28px;margin-top:4px;">Notlarım</h1>
         </div>
 
-        <!-- SAĞ: KAYITLI OKUMALAR -->
-        <div>
-            <div class="card">
-                <h3>Geçmiş Analiz ve Fal Kayıtlarım</h3>
-                <div th:if="${#lists.isEmpty(okumalar)}" class="alert-info">
-                    Henüz kayıtlı bir harita veya fal analiziniz yok.
+        <div class="grid-main">
+            <div style="display:flex;flex-direction:column;gap:18px;">
+                <div class="card">
+                    <h2 style="font-size:18px;margin-bottom:14px;">Yeni Not</h2>
+                    <form th:action="@{/gunluk/ekle}" method="post">
+                        <div class="grid-2">
+                            <div class="field">
+                                <label for="baslik">Başlık</label>
+                                <input type="text" id="baslik" name="baslik" class="input" th:value="${bugun}" required/>
+                            </div>
+                            <div class="field">
+                                <label for="duyguDurumu">Ruh Hali</label>
+                                <select id="duyguDurumu" name="duyguDurumu" class="input">
+                                    <option value="Sakin">Sakin</option>
+                                    <option value="Enerjik">Enerjik</option>
+                                    <option value="İlhamlı">İlhamlı</option>
+                                    <option value="Duygusal">Duygusal</option>
+                                    <option value="Yorgun">Yorgun</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="icerik">Notun</label>
+                            <textarea id="icerik" name="icerik" class="input" placeholder="Bugün neler oldu?" required></textarea>
+                        </div>
+                        <button type="submit" id="notKaydetBtn" class="btn">Notu Kaydet</button>
+                    </form>
                 </div>
-                <table class="table" th:if="${!#lists.isEmpty(okumalar)}">
-                    <thead>
-                    <tr>
-                        <th>Tür</th>
-                        <th>Başlık</th>
-                        <th>İşlem</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="o : ${okumalar}">
-                        <td th:text="${o.type}" style="font-weight:bold;"></td>
-                        <td th:text="${o.title}"></td>
-                        <td>
-                            <form th:action="@{/okuma/sil}" method="post" style="display:inline;">
-                                <input type="hidden" name="okumaId" th:value="${o.id}"/>
-                                <button type="submit" class="btn-sm btn-danger">Sil</button>
-                            </form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+
+                <div class="card">
+                    <h2 style="font-size:18px;margin-bottom:12px;">Kayıtlı Notlarım</h2>
+                    <div th:if="${#lists.isEmpty(notlar)}" class="alert">
+                        Henüz notun yok.
+                    </div>
+                    <div class="table-wrap" th:if="${!#lists.isEmpty(notlar)}">
+                        <table class="data-table">
+                            <thead>
+                            <tr><th>Tarih</th><th>Ruh Hali</th><th>Not</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="n : ${notlar}">
+                                <td th:text="${n.title}" style="font-weight:700;">2026-12-09</td>
+                                <td><span class="pill" th:text="${n.mood}">Sakin</span></td>
+                                <td th:text="${n.content}">Not</td>
+                                <td>
+                                    <form th:action="@{/gunluk/sil}" method="post" style="margin:0;">
+                                        <input type="hidden" name="notId" th:value="${n.id}"/>
+                                        <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="font-size:18px;margin-bottom:12px;">Fal ve Yorum Geçmişim</h2>
+                <div th:if="${#lists.isEmpty(okumalar)}" class="alert">
+                    Henüz kayıt yok.
+                </div>
+                <div class="table-wrap" th:if="${!#lists.isEmpty(okumalar)}">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>Tür</th><th>Başlık</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="o : ${okumalar}">
+                            <td><span class="pill" th:text="${o.type}">tarot</span></td>
+                            <td th:text="${o.title}">Başlık</td>
+                            <td>
+                                <form th:action="@{/okuma/sil}" method="post" style="margin:0;">
+                                    <input type="hidden" name="okumaId" th:value="${o.id}"/>
+                                    <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</main>
 
-<div class="footer">
-    Luminalis &copy; 2026 — Astroloji, Günlük Burç Yorumları ve Doğum Haritası Platformu
-</div>
-
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

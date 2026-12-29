@@ -1,58 +1,44 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"/>
-    <title>Yeni Kullanıcı Kaydı - Luminalis</title>
-    <link rel="stylesheet" th:href="@{/css/site.css}"/>
-</head>
+<head th:replace="~{fragments/layout :: head('Üye Ol')}"></head>
 <body>
 
-<div class="navbar">
-    <a th:href="@{/}" class="navbar-brand">Luminalis</a>
-    <div class="navbar-links">
-        <a th:href="@{/}">Ana Sayfa</a>
-        <a th:href="@{/burclar}">Burç Yorumları</a>
-        <a th:href="@{/dogum-haritasi}">Doğum Haritası</a>
-        <a th:href="@{/fal}">Tarot ve Kahve Falı</a>
-        <a th:href="@{/uyum}">İlişki Uyumu</a>
-    </div>
-    <div class="navbar-auth">
-        <a th:href="@{/login}">Giriş Yap</a>
-    </div>
-</div>
+<header th:replace="~{fragments/layout :: navbar('kayit')}"></header>
 
-<div class="auth-wrapper">
-    <div class="card">
-        <h2>Yeni Kullanıcı Kaydı</h2>
-        <p class="muted">Sistemi kullanmak için aşağıdaki bilgileri doldurarak kayıt olun.</p>
-
-        <div th:if="${hata != null}" class="alert-error" th:text="${hata}"></div>
-
-        <form th:action="@{/kayit}" method="post">
-            <div class="form-group">
-                <label for="adSoyad">Ad Soyad</label>
-                <input type="text" id="adSoyad" name="adSoyad" class="form-control" placeholder="Ahmet Yılmaz" required/>
+<main class="page-main">
+    <div class="container" style="max-width:440px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:18px;padding:28px;">
+            <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <img src="/images/brand-mark.png" alt="Luminalis LM" style="width:52px;height:52px;object-fit:contain;"/>
+                <h1 style="font-size:24px;font-weight:800;">Üye Ol</h1>
+                <p class="muted" style="font-size:13.5px;">Doğum haritan, notların ve yorumların hesabında saklanır.</p>
             </div>
-            <div class="form-group">
-                <label for="email">E-posta Adresi</label>
-                <input type="email" id="email" name="email" class="form-control" placeholder="ahmet@eposta.com" required/>
-            </div>
-            <div class="form-group">
-                <label for="sifre">Şifre</label>
-                <input type="password" id="sifre" name="sifre" class="form-control" required/>
-            </div>
-            <button type="submit" class="btn" style="width:100%;padding:10px;background-color:#15803d;">Kayıt Ol</button>
-        </form>
 
-        <p style="margin-top:14px;margin-bottom:0;font-size:14px;text-align:center;">
-            Zaten hesabınız var mı? <a th:href="@{/login}">Giriş Yap</a>
-        </p>
+            <div th:if="${hata != null}" class="alert alert-err" th:text="${hata}"></div>
+
+            <form th:action="@{/kayit}" method="post">
+                <div class="field">
+                    <label for="adSoyad">Ad Soyad</label>
+                    <input type="text" id="adSoyad" name="adSoyad" class="input" placeholder="Ad Soyad" required/>
+                </div>
+                <div class="field">
+                    <label for="email">E-posta Adresi</label>
+                    <input type="email" id="email" name="email" class="input" placeholder="ornek@eposta.com" required/>
+                </div>
+                <div class="field">
+                    <label for="sifre">Şifre</label>
+                    <input type="password" id="sifre" name="sifre" class="input" minlength="6" required/>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">Hesap Oluştur</button>
+            </form>
+
+            <p class="muted" style="text-align:center;font-size:13.5px;">
+                Zaten hesabın var mı? <a href="/login" style="color:var(--navy);font-weight:700;">Giriş Yap</a>
+            </p>
+        </div>
     </div>
-</div>
+</main>
 
-<div class="footer">
-    Luminalis &copy; 2026 — Astroloji, Günlük Burç Yorumları ve Doğum Haritası Platformu
-</div>
-
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

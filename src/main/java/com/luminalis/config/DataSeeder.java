@@ -2,9 +2,13 @@ package com.luminalis.config;
 
 import com.luminalis.entity.AstroModul;
 import com.luminalis.entity.Kategori;
+import com.luminalis.entity.Kullanici;
 import com.luminalis.repository.AstroModulRepository;
 import com.luminalis.repository.KategoriRepository;
+import com.luminalis.repository.KullaniciRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -16,10 +20,31 @@ public class DataSeeder implements CommandLineRunner {
 
     private final KategoriRepository kategoriRepository;
     private final AstroModulRepository modulRepository;
+    private final KullaniciRepository kullaniciRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final String adminEmail;
+    private final String adminPassword;
+    private final String demoEmail;
+    private final String demoPassword;
 
-    public DataSeeder(KategoriRepository kategoriRepository, AstroModulRepository modulRepository) {
+    public DataSeeder(
+            KategoriRepository kategoriRepository,
+            AstroModulRepository modulRepository,
+            KullaniciRepository kullaniciRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${luminalis.admin.email:admin@luminalis.pro}") String adminEmail,
+            @Value("${luminalis.admin.password:}") String adminPassword,
+            @Value("${luminalis.demo.email:demo@luminalis.pro}") String demoEmail,
+            @Value("${luminalis.demo.password:}") String demoPassword
+    ) {
         this.kategoriRepository = kategoriRepository;
         this.modulRepository = modulRepository;
+        this.kullaniciRepository = kullaniciRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.adminEmail = adminEmail;
+        this.adminPassword = adminPassword;
+        this.demoEmail = demoEmail;
+        this.demoPassword = demoPassword;
     }
 
     private Kategori kategoriBulVeyaOlustur(String ad, String aciklama) {
@@ -90,5 +115,28 @@ public class DataSeeder implements CommandLineRunner {
                 }
             }
         }
+
+        // Şifre ortam değişkeniyle verilmezse yönetici ve mağaza inceleme hesaplarına dokunulmaz
+        sabitHesap(adminEmail, adminPassword, "Luminalis Yönetici", "ADMIN", "{}");
+        sabitHesap(demoEmail, demoPassword, "Luminalis Demo", "USER",
+                "{\"date\":\"1994-08-15\",\"time\":\"14:30\",\"place\":\"İstanbul\"}");
+    }
+
+    /** Hesabı yoksa oluşturur. Varsa şifresini ortam değişkenindeki değere eşitler. */
+    private void sabitHesap(String email, String sifre, String ad, String rol, String dogumBilgisi) {
+        if (sifre.isBlank()) return;
+        Kullanici hesap = kullaniciRepository.findByEmail(email.toLowerCase()).orElse(null);
+        if (hesap == null) {
+            hesap = new Kullanici();
+            hesap.setEmail(email.toLowerCase());
+            hesap.setAdSoyad(ad);
+            hesap.setRol(rol);
+            hesap.setPremium(true);
+            hesap.setDogumBilgisiJson(dogumBilgisi);
+        } else if (passwordEncoder.matches(sifre, hesap.getSifre())) {
+            return;
+        }
+        hesap.setSifre(passwordEncoder.encode(sifre));
+        kullaniciRepository.save(hesap);
     }
 }

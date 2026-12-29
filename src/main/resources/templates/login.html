@@ -1,59 +1,45 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"/>
-    <title>Kullanıcı Girişi - Luminalis</title>
-    <link rel="stylesheet" th:href="@{/css/site.css}"/>
-</head>
+<head th:replace="~{fragments/layout :: head('Giriş Yap')}"></head>
 <body>
 
-<div class="navbar">
-    <a th:href="@{/}" class="navbar-brand">Luminalis</a>
-    <div class="navbar-links">
-        <a th:href="@{/}">Ana Sayfa</a>
-        <a th:href="@{/burclar}">Burç Yorumları</a>
-        <a th:href="@{/dogum-haritasi}">Doğum Haritası</a>
-        <a th:href="@{/fal}">Tarot ve Kahve Falı</a>
-        <a th:href="@{/uyum}">İlişki Uyumu</a>
-    </div>
-    <div class="navbar-auth">
-        <a th:href="@{/kayit}" style="background-color:#15803d;">Kayıt Ol</a>
-    </div>
-</div>
+<header th:replace="~{fragments/layout :: navbar('login')}"></header>
 
-<div class="auth-wrapper">
-    <div class="card">
-        <h2>Kullanıcı Girişi</h2>
-        <p class="muted">Kayıtlı e-posta adresiniz ve şifreniz ile oturum açın.</p>
-
-        <div th:if="${param.error}" class="alert-error">
-            Girdiğiniz e-posta adresi veya şifre hatalı.
-        </div>
-        <div th:if="${param.kayit}" class="alert-success">
-            Kaydınız tamamlandı. Şimdi giriş yapabilirsiniz.
-        </div>
-
-        <form th:action="@{/login}" method="post">
-            <div class="form-group">
-                <label for="username">E-posta Adresi</label>
-                <input type="email" id="username" name="username" class="form-control" placeholder="ornek@eposta.com" required/>
+<main class="page-main">
+    <div class="container" style="max-width:440px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:18px;padding:28px;">
+            <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <img src="/images/brand-mark.png" alt="Luminalis LM" style="width:52px;height:52px;object-fit:contain;"/>
+                <h1 style="font-size:24px;font-weight:800;">Giriş Yap</h1>
+                <p class="muted" style="font-size:13.5px;">E-posta adresin ve şifrenle giriş yap.</p>
             </div>
-            <div class="form-group">
-                <label for="password">Şifre</label>
-                <input type="password" id="password" name="password" class="form-control" required/>
+
+            <div th:if="${param.error}" class="alert alert-err">
+                Girdiğiniz e-posta adresi veya şifre hatalı.
             </div>
-            <button type="submit" class="btn" style="width:100%;padding:10px;">Giriş Yap</button>
-        </form>
+            <div th:if="${param.kayit}" class="alert alert-ok">
+                Kaydınız tamamlandı. Şimdi giriş yapabilirsiniz.
+            </div>
 
-        <p style="margin-top:14px;margin-bottom:0;font-size:14px;text-align:center;">
-            Henüz hesabınız yok mu? <a th:href="@{/kayit}" id="kayitLink">Kayıt Ol</a>
-        </p>
+            <form th:action="@{/login}" method="post">
+                <div class="field">
+                    <label for="username">E-posta Adresi</label>
+                    <input type="email" id="username" name="username" class="input" placeholder="ornek@eposta.com" required/>
+                </div>
+                <div class="field">
+                    <label for="password">Şifre</label>
+                    <input type="password" id="password" name="password" class="input" required/>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">Giriş Yap</button>
+            </form>
+
+            <p class="muted" style="text-align:center;font-size:13.5px;">
+                Henüz hesabın yok mu? <a href="/kayit" style="color:var(--navy);font-weight:700;">Üye Ol</a>
+            </p>
+        </div>
     </div>
-</div>
+</main>
 
-<div class="footer">
-    Luminalis &copy; 2026 — Astroloji, Günlük Burç Yorumları ve Doğum Haritası Platformu
-</div>
-
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

@@ -25,15 +25,24 @@ public class GuvenlikAyar implements WebMvcConfigurer {
 
     public static final String[] PERMIT_ALL = {
             "/", "/anasayfa", "/login", "/kayit", "/app", "/app/**",
-            "/burclar", "/dogum-haritasi", "/fal", "/fal/**", "/uyum",
-            "/css/**", "/js/**",
-            "/api/health", "/api/auth/**", "/api/astrology/**", "/api/ai/**", "/api/chat", "/api/ilceler"
+            "/burclar", "/dogum-haritasi", "/fal", "/fal/**", "/uyum", "/danisman",
+            "/kesfet", "/kozmik-takvim", "/gunes-donusu", "/yasam-donguleri",
+            "/enerji-profili", "/numeroloji", "/ritueller", "/melek-sayilari",
+            "/sozluk", "/profil", "/gecmis",
+            "/odeme", "/odeme/callback",
+            "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
+            "/css/**", "/js/**", "/images/**", "/fonts/**",
+            "/health", "/error", "/privacy", "/privacy-policy", "/terms", "/terms-of-service", "/delete-account",
+            "/api/health", "/api/auth/**", "/api/astrology/**", "/api/ai/**", "/api/chat", "/api/chat/**",
+            "/api/credits/**", "/api/odeme/paketler", "/api/ilceler"
     };
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final RateLimitFilter rateLimitFilter;
 
-    public GuvenlikAyar(JwtAuthFilter jwtAuthFilter) {
+    public GuvenlikAyar(JwtAuthFilter jwtAuthFilter, RateLimitFilter rateLimitFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @Bean
@@ -67,6 +76,7 @@ public class GuvenlikAyar implements WebMvcConfigurer {
                         .logoutSuccessUrl("/")
                         .permitAll()
                 )
+                .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -78,7 +88,8 @@ public class GuvenlikAyar implements WebMvcConfigurer {
         cfg.setAllowedOriginPatterns(List.of("*"));
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
-        cfg.setAllowCredentials(true);
+        // Mobil uygulama Authorization başlığı kullanır; başka sitelerden çerezli istek kabul edilmez.
+        cfg.setAllowCredentials(false);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cfg);
         return source;

@@ -27,7 +27,16 @@ public class KayitliOkuma {
     @Column(columnDefinition = "LONGTEXT")
     private String dataJson = "{}";
 
+    private String subtitle = "";
+
+    private Boolean favorite = false;
+
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // Başlık sütunları 255 karakterdir; uzun kullanıcı metni kaydı engellemesin
+    private static String kisalt(String s) {
+        return s != null && s.length() > 255 ? s.substring(0, 252) + "..." : s;
+    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -36,7 +45,11 @@ public class KayitliOkuma {
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
     public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
+    public void setTitle(String title) { this.title = kisalt(title); }
+    public String getSubtitle() { return subtitle != null ? subtitle : ""; }
+    public void setSubtitle(String subtitle) { this.subtitle = kisalt(subtitle); }
+    public boolean isFavorite() { return Boolean.TRUE.equals(favorite); }
+    public void setFavorite(boolean favorite) { this.favorite = favorite; }
     public String getSummary() { return summary; }
     public void setSummary(String summary) { this.summary = summary; }
     public String getDataJson() { return dataJson; }

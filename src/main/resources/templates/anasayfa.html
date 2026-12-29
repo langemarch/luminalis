@@ -1,189 +1,405 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Luminalis - Günlük Burç Yorumları ve Doğum Haritası</title>
-    <link rel="stylesheet" th:href="@{/css/site.css}"/>
-</head>
+<head th:replace="~{fragments/layout :: head('Burç, Doğum Haritası ve Fal')}"></head>
 <body>
 
-<div class="navbar">
-    <a th:href="@{/}" class="navbar-brand">Luminalis</a>
-    <div class="navbar-links">
-        <a th:href="@{/}" class="active">Ana Sayfa</a>
-        <a th:href="@{/burclar}">Burç Yorumları</a>
-        <a th:href="@{/dogum-haritasi}">Doğum Haritası</a>
-        <a th:href="@{/fal}">Tarot ve Kahve Falı</a>
-        <a th:href="@{/uyum}">İlişki Uyumu</a>
-        <a th:href="@{/gunluk}">Notlarım</a>
-    </div>
-    <div class="navbar-auth">
-        <span th:if="${kullaniciEmail != null}">
-            <span class="user-badge" th:text="${kullaniciEmail}">kullanici@ornek.com</span>
-            <form th:action="@{/logout}" method="post" style="display:inline;margin-left:8px;">
-                <button type="submit" class="btn-logout">Çıkış Yap</button>
-            </form>
-        </span>
-        <span th:if="${kullaniciEmail == null}">
-            <a th:href="@{/login}">Giriş Yap</a>
-            <a th:href="@{/kayit}" style="background-color:#15803d;">Kayıt Ol</a>
-        </span>
-    </div>
-</div>
+<header th:replace="~{fragments/layout :: navbar('home')}"></header>
 
-<div class="container">
-    <!-- 12 BURÇ HIZLI SEÇİM ÇUBUĞU -->
-    <div class="card" style="padding:12px 16px;margin-bottom:16px;">
-        <div class="zodiac-bar">
-            <span style="font-weight:700;color:#1b3266;font-size:13.5px;">12 Burç Günlük Yorumu:</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <a th:href="@{/burclar(burc='Koç')}" class="zodiac-btn">Koç</a>
-                <a th:href="@{/burclar(burc='Boğa')}" class="zodiac-btn">Boğa</a>
-                <a th:href="@{/burclar(burc='İkizler')}" class="zodiac-btn">İkizler</a>
-                <a th:href="@{/burclar(burc='Yengeç')}" class="zodiac-btn">Yengeç</a>
-                <a th:href="@{/burclar(burc='Aslan')}" class="zodiac-btn">Aslan</a>
-                <a th:href="@{/burclar(burc='Başak')}" class="zodiac-btn">Başak</a>
-                <a th:href="@{/burclar(burc='Terazi')}" class="zodiac-btn">Terazi</a>
-                <a th:href="@{/burclar(burc='Akrep')}" class="zodiac-btn">Akrep</a>
-                <a th:href="@{/burclar(burc='Yay')}" class="zodiac-btn">Yay</a>
-                <a th:href="@{/burclar(burc='Oğlak')}" class="zodiac-btn">Oğlak</a>
-                <a th:href="@{/burclar(burc='Kova')}" class="zodiac-btn">Kova</a>
-                <a th:href="@{/burclar(burc='Balık')}" class="zodiac-btn">Balık</a>
+<main class="page-main">
+    <div class="container">
+
+        <!-- Karşılama alanı -->
+        <section class="card-navy">
+            <div class="hero-grid">
+                <div>
+                    <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:6px;">
+                        <img src="/images/brand-mark-light.png" alt="LM" style="width:26px;height:26px;object-fit:contain;"/>
+                        <span class="eyebrow" id="heroPersonalTag">ASTROLOJİ, TAROT VE FAL</span>
+                    </div>
+                    <div class="accent-bar"></div>
+                    <h1 class="hero-title" id="heroGreeting"
+                        th:text="${kullaniciAd != null and !#strings.isEmpty(kullaniciAd)} ? 'Hoş geldin, ' + ${kullaniciAd} : 'Burcun, doğum haritan ve falın bir arada'">Burcun, doğum haritan ve falın bir arada</h1>
+                    <p class="hero-sub">
+                        Doğum haritanı çıkar, günlük burç yorumunu oku, tarot ve kahve falına bak.
+                    </p>
+
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;">
+                        <a href="/dogum-haritasi" class="btn btn-beige">Doğum Haritamı Çıkar</a>
+                        <a href="/danisman" class="btn" style="background:rgba(248,246,240,0.1);border-color:rgba(234,227,213,0.3);">Danışmana Sor</a>
+                        <a href="/kesfet" class="btn" style="background:transparent;border-color:rgba(234,227,213,0.22);">Tüm Özellikler</a>
+                    </div>
+
+                    <div class="sky-strip" id="liveSkyStrip">
+                        <span class="sky-pill">Gezegen konumları yükleniyor...</span>
+                    </div>
+                </div>
+
+                <div class="hero-visual">
+                    <img src="/images/hero-moon-astrolabe.png" alt="Luminalis Gökyüzü" class="hero-illust"/>
+                    <div style="text-align:center;">
+                        <span class="eyebrow">GÜNÜN AY EVRESİ</span>
+                        <div style="font-size:15px;font-weight:700;color:#F8F6F0;margin-top:2px;" id="heroMoonName">Hesaplanıyor...</div>
+                        <a href="/ritueller" style="display:inline-block;margin-top:6px;font-size:12.5px;color:#EAE3D5;text-decoration:underline;">Ay ritüeline bak</a>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <h1 class="page-title">Günlük Burç Yorumları ve Doğum Haritası</h1>
+        <!-- Günün kartı ve ruh hali -->
+        <section class="section">
+            <div class="grid-2">
+                <!-- Günün kartı -->
+                <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                        <div>
+                            <p class="eyebrow">GÜNÜN KARTI</p>
+                            <h2 style="font-size:20px;margin-top:4px;" id="dailyCardTitle">Bugünkü kartını aç</h2>
+                        </div>
+                        <span class="pill" id="streakPill">Seri: 0 gün</span>
+                    </div>
+                    <div id="dailyCardBody" class="card-soft" style="display:flex;flex-direction:column;gap:8px;">
+                        <p class="muted" style="font-size:14px;">
+                            Her gün bir kart açabilirsin. Üst üste açtığın günler serine eklenir.
+                        </p>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <button type="button" class="btn btn-sm" id="drawDailyCardBtn" onclick="revealDailyCard()">Günün Kartını Çek</button>
+                        <a href="/fal?tab=tarot" class="btn btn-sm btn-outline">Tarot Açılımı</a>
+                    </div>
+                </div>
 
-    <!-- ELEMENT FİLTRESİ -->
-    <div class="filter-bar">
-        <a th:href="@{/}" class="filter-pill" th:classappend="${seciliElement == 'Tümü'} ? ' active' : ''">Tüm Burçlar (12)</a>
-        <a th:href="@{/(element='Ateş')}" class="filter-pill" th:classappend="${seciliElement == 'Ateş'} ? ' active' : ''">Ateş Grubu</a>
-        <a th:href="@{/(element='Toprak')}" class="filter-pill" th:classappend="${seciliElement == 'Toprak'} ? ' active' : ''">Toprak Grubu</a>
-        <a th:href="@{/(element='Hava')}" class="filter-pill" th:classappend="${seciliElement == 'Hava'} ? ' active' : ''">Hava Grubu</a>
-        <a th:href="@{/(element='Su')}" class="filter-pill" th:classappend="${seciliElement == 'Su'} ? ' active' : ''">Su Grubu</a>
-    </div>
-
-    <div class="grid-main">
-        <!-- SOL: 12 GÜNLÜK BURÇ YORUMU LİSTESİ -->
-        <div>
-            <div th:each="modul : ${moduller}" class="card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
+                <!-- Ruh hali -->
+                <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
                     <div>
-                        <h3 th:text="${modul.baslik}" style="margin-bottom:5px;font-size:17px;">Burç Başlığı</h3>
-                        <p class="muted" th:text="${modul.altBaslik}" style="margin-bottom:8px;">Günlük burç yorumu</p>
-                        <span class="badge"
-                              th:classappend="${modul.kategori.ad.contains('Ateş')} ? ' badge-ates' : (${modul.kategori.ad.contains('Toprak')} ? ' badge-toprak' : (${modul.kategori.ad.contains('Hava')} ? ' badge-hava' : ' badge-su'))"
-                              th:text="${modul.kategori.ad}">Element Grubu</span>
+                        <p class="eyebrow">RUH HALİ GÜNLÜĞÜ</p>
+                        <h2 style="font-size:20px;margin-top:4px;">Bugün nasılsın?</h2>
+                        <p class="muted" style="font-size:13.5px;margin-top:4px;">Seçimin o günkü Ay evresiyle birlikte kaydedilir, profilinde görebilirsin.</p>
                     </div>
-                    <div style="flex-shrink:0;display:flex;gap:6px;align-items:center;">
-                        <a th:href="@{/burclar(burc=${modul.tur})}" class="btn-sm">Detaylı Oku</a>
-                        <form th:action="@{/takip/ekle}" method="post" style="margin:0;">
-                            <input type="hidden" name="modulId" th:value="${modul.id}"/>
-                            <button type="submit" class="btn">Favorilerime Kaydet</button>
-                        </form>
+                    <div class="chip-row" id="moodButtons">
+                        <button type="button" class="chip" onclick="logMood('Huzurlu')">Huzurlu</button>
+                        <button type="button" class="chip" onclick="logMood('Enerjik')">Enerjik</button>
+                        <button type="button" class="chip" onclick="logMood('Odaklı')">Odaklı</button>
+                        <button type="button" class="chip" onclick="logMood('Hassas')">Hassas</button>
+                        <button type="button" class="chip" onclick="logMood('Yorgun')">Yorgun</button>
+                        <button type="button" class="chip" onclick="logMood('İlhamlı')">İlhamlı</button>
+                    </div>
+                    <div id="moodStatus" class="card-soft" style="font-size:13.5px;color:var(--text-secondary);">
+                        Bugün için kayıt yok.
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- SAĞ: FAVORİ BURÇLARIM, RAPORLARIM VE HIZLI DOĞUM HARİTASI -->
-        <div>
-            <div class="card">
-                <h3>Favori Burçlarım ve Takip Listem</h3>
-
-                <div th:if="${arsivUrunleri != null}">
-                    <div th:if="${#lists.isEmpty(arsivUrunleri)}" class="alert-info">
-                        Henüz favorilerinize eklediğiniz bir burç yorumu bulunmuyor. Soldaki listeden kendi burcunuzu veya yakınlarınızın burcunu kaydedebilirsiniz.
-                    </div>
-
-                    <table class="table" th:if="${!#lists.isEmpty(arsivUrunleri)}">
-                        <thead>
-                        <tr>
-                            <th>Kayıtlı Burç</th>
-                            <th>Element</th>
-                            <th>İşlem</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="u : ${arsivUrunleri}">
-                            <td>
-                                <a th:href="@{/burclar(burc=${u.modul.tur})}" th:text="${u.modul.baslik}" style="color:#1e3a8a;font-weight:600;text-decoration:none;">Burç</a>
-                            </td>
-                            <td th:text="${u.modul.kategori.ad}" style="font-size:12px;font-weight:600;">Ateş Grubu</td>
-                            <td>
-                                <form th:action="@{/takip/sil}" method="post" style="display:inline;">
-                                    <input type="hidden" name="urunId" th:value="${u.id}"/>
-                                    <button type="submit" class="btn-sm btn-danger">Kaldır</button>
-                                </form>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-
-                    <div th:if="${!#lists.isEmpty(arsivUrunleri)}" style="margin-top:14px;">
-                        <form th:action="@{/ozet/olustur}" method="post">
-                            <button type="submit" class="btn-green">Kişisel Gökyüzü Raporu Oluştur</button>
-                        </form>
-                    </div>
+        <!-- Günlük burç yorumu -->
+        <section class="section">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">GÜNLÜK BURÇ</p>
+                    <h2 class="section-title">Bugünkü Burç Yorumun</h2>
                 </div>
-
-                <div th:if="${arsivUrunleri == null}">
-                    <p class="muted">Burcunuzu ve yükseleninizi favorilerinize kaydetmek, doğum haritanızı saklamak ve kişisel gökyüzü raporu oluşturmak için giriş yapın.</p>
-                    <a th:href="@{/login}" class="btn">Giriş Yap</a>
-                    <a th:href="@{/kayit}" class="btn-sm" style="margin-left:6px;">Yeni Hesap Oluştur</a>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <a href="/profil" class="btn btn-sm btn-outline">Doğum Bilgim</a>
+                    <a href="/burclar" class="btn btn-sm">Haftalık ve Aylık</a>
                 </div>
             </div>
 
-            <div class="card" th:if="${raporlar != null and !#lists.isEmpty(raporlar)}">
-                <h3>Kişisel Gökyüzü Raporlarım</h3>
-                <table class="table">
-                    <thead>
-                    <tr>
-                        <th>Rapor No</th>
-                        <th>Durum</th>
-                        <th>Kapsam</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="r : ${raporlar}">
-                        <td th:text="'#' + ${r.id}">#1</td>
-                        <td th:text="${r.durum}" style="color:#15803d;font-weight:700;">HAZIRLANDI</td>
-                        <td th:text="${r.toplamAdet} + ' Burç Analizi'">2 Burç Analizi</td>
-                    </tr>
-                    </tbody>
-                </table>
+            <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+                <div class="chip-row" id="homeZodiacChips"></div>
+
+                <div id="homeHoroBox" class="card-soft" style="display:flex;flex-direction:column;gap:10px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+                        <div>
+                            <span class="eyebrow" id="horoEyebrow">BOĞA · GÜNLÜK ÖZET</span>
+                            <h3 id="horoMood" style="font-size:19px;margin-top:2px;">Yükleniyor...</h3>
+                        </div>
+                        <div style="display:flex;align-items:baseline;gap:6px;">
+                            <span id="horoScore" style="font-size:34px;font-weight:900;letter-spacing:-1px;color:var(--navy);">--</span>
+                            <span class="muted" style="font-size:13px;font-weight:700;">/ 100</span>
+                        </div>
+                    </div>
+                    <p id="horoText" style="color:var(--text-secondary);font-size:14.5px;line-height:1.68;">
+                        Yorum yükleniyor...
+                    </p>
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:8px;border-top:1px solid var(--border);">
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <span class="pill" id="horoLuckyNum">Uğurlu Sayı: —</span>
+                            <span class="pill" id="horoLuckyColor">Renk: —</span>
+                        </div>
+                        <a id="horoMoreLink" href="/burclar?burc=Bo%C4%9Fa" class="btn btn-sm">Devamını Oku</a>
+                    </div>
+                </div>
+
+                <!-- Öneriler ve günün saatleri -->
+                <div class="grid-2" style="margin-top:4px;">
+                    <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+                        <p class="eyebrow">BUGÜN İÇİN ÖNERİLER</p>
+                        <div>
+                            <div style="font-size:12px;font-weight:800;color:var(--emerald);letter-spacing:0.6px;margin-bottom:6px;">YAP</div>
+                            <ul id="dosList" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--text-secondary);"></ul>
+                        </div>
+                        <div style="padding-top:8px;border-top:1px solid var(--border);">
+                            <div style="font-size:12px;font-weight:800;color:var(--crimson);letter-spacing:0.6px;margin-bottom:6px;">KAÇIN</div>
+                            <ul id="dontsList" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--text-secondary);"></ul>
+                        </div>
+                    </div>
+
+                    <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+                        <p class="eyebrow">GÜNÜN SAATLERİ</p>
+                        <div id="dayFlowBox" style="display:flex;flex-direction:column;gap:10px;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Özellik kartları -->
+        <section class="section">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">ÖZELLİKLER</p>
+                    <h2 class="section-title">Neler Yapabilirsin?</h2>
+                </div>
+                <a href="/kesfet" class="btn btn-sm btn-outline">Tümünü Gör</a>
             </div>
 
-            <div class="card">
-                <h3>Hızlı Doğum Haritası Hesaplama</h3>
-                <p class="muted" style="font-size:13px;">Doğum bilgilerinize göre Güneş, Ay, Yükselen burcunuzu ve 12 ev yerleşiminizi öğrenin.</p>
-                <form th:action="@{/dogum-haritasi}" method="post">
-                    <div class="form-group" style="margin-bottom:10px;">
-                        <label for="hizliTarih">Doğum Tarihi</label>
-                        <input type="date" id="hizliTarih" name="dogumTarihi" class="form-control" value="1998-05-15" required="required"/>
+            <div class="grid-3">
+                <a href="/dogum-haritasi" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/hero-moon-astrolabe.png" alt="Doğum Haritası"/></div>
+                        <span class="eyebrow">HARİTA</span>
                     </div>
-                    <div class="form-group" style="margin-bottom:10px;">
-                        <label for="hizliSaat">Doğum Saati</label>
-                        <input type="time" id="hizliSaat" name="dogumSaati" class="form-control" value="14:30" required="required"/>
+                    <h3 style="font-size:17px;">Doğum Haritası</h3>
+                    <p class="muted" style="font-size:13.5px;">Yükselen burcun, gezegenlerin ve evlerin. Seninle aynı burçtan ünlüler de burada.</p>
+                </a>
+
+                <a href="/danisman" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-ai-guide.png" alt="Danışman"/></div>
+                        <span class="eyebrow">SOHBET</span>
                     </div>
-                    <div class="form-group" style="margin-bottom:12px;">
-                        <label for="hizliSehir">Doğum Şehri (81 İl)</label>
-                        <select id="hizliSehir" name="dogumYeri" class="form-control">
-                            <option th:each="s : ${sehirler}" th:value="${s}" th:text="${s}" th:selected="${s == 'İstanbul'}"></option>
-                        </select>
+                    <h3 style="font-size:17px;">Danışman</h3>
+                    <p class="muted" style="font-size:13.5px;">Astrolog, falcı abla ya da psikolojik rehber: kiminle konuşmak istediğini seç, sorunu yaz.</p>
+                </a>
+
+                <a href="/kozmik-takvim" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-calendar.png" alt="Kozmik Takvim"/></div>
+                        <span class="eyebrow">TAKVİM</span>
                     </div>
-                    <button type="submit" class="btn" style="width:100%;">Doğum Haritamı Hesapla</button>
-                </form>
+                    <h3 style="font-size:17px;">Gökyüzü Takvimi</h3>
+                    <p class="muted" style="font-size:13.5px;">Yeni ay, dolunay ve retro tarihleri. Her birinin haritana etkisine bakabilirsin.</p>
+                </a>
+
+                <a href="/gunes-donusu" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/hero-plus-celestial.png" alt="Güneş Dönüşü"/></div>
+                        <span class="eyebrow">YILLIK</span>
+                    </div>
+                    <h3 style="font-size:17px;">Güneş Dönüşü</h3>
+                    <p class="muted" style="font-size:13.5px;">Önümüzdeki 12 ayda aşk, kariyer ve para için öne çıkan aylar.</p>
+                </a>
+
+                <a href="/yasam-donguleri" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/hero-moon-astrolabe.png" alt="Yaşam Döngüleri"/></div>
+                        <span class="eyebrow">DÖNEMLER</span>
+                    </div>
+                    <h3 style="font-size:17px;">Yaşam Döngüleri</h3>
+                    <p class="muted" style="font-size:13.5px;">Jüpiter, Satürn, Uranüs ve Mars şu an hayatının hangi alanında?</p>
+                </a>
+
+                <a href="/enerji-profili" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-numerology.png" alt="Enerji Profili"/></div>
+                        <span class="eyebrow">ENERJİ TİPİ</span>
+                    </div>
+                    <h3 style="font-size:17px;">Human Design ve Biyoritim</h3>
+                    <p class="muted" style="font-size:13.5px;">Enerji tipin ve önümüzdeki 7 günün fiziksel, duygusal, zihinsel ritmi.</p>
+                </a>
+
+                <a href="/fal?tab=coffee" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-coffee.png" alt="Kahve Falı"/></div>
+                        <span class="eyebrow">FOTOĞRAFLA</span>
+                    </div>
+                    <h3 style="font-size:17px;">Kahve Falı</h3>
+                    <p class="muted" style="font-size:13.5px;">Fincanının fotoğrafını yükle, telvedeki şekiller yorumlansın. İstersen tabağı da ekle.</p>
+                </a>
+
+                <a href="/fal?tab=tarot" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/hero-tarot-fan.png" alt="Tarot ve Rün"/></div>
+                        <span class="eyebrow">KART VE TAŞ</span>
+                    </div>
+                    <h3 style="font-size:17px;">Tarot ve Rünler</h3>
+                    <p class="muted" style="font-size:13.5px;">Tek kart, üç kart ya da aşk açılımı yap. İstersen rün taşı çek.</p>
+                </a>
+
+                <a href="/uyum" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-synastry.png" alt="Sinastri"/></div>
+                        <span class="eyebrow">İKİ KİŞİLİK</span>
+                    </div>
+                    <h3 style="font-size:17px;">İlişki Uyumu</h3>
+                    <p class="muted" style="font-size:13.5px;">İki kişinin haritasını karşılaştır; aşk, tutku ve iletişim uyumunu gör.</p>
+                </a>
+
+                <a href="/numeroloji" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-numerology.png" alt="Numeroloji"/></div>
+                        <span class="eyebrow">SAYILAR</span>
+                    </div>
+                    <h3 style="font-size:17px;">Numeroloji</h3>
+                    <p class="muted" style="font-size:13.5px;">Doğum tarihin ve isminden yaşam yolu, kişisel yıl ve ifade sayıların.</p>
+                </a>
+
+                <a href="/ritueller" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-dream.png" alt="Ay Ritüelleri"/></div>
+                        <span class="eyebrow">AY EVRESİ</span>
+                    </div>
+                    <h3 style="font-size:17px;">Ay Ritüelleri ve Nefes</h3>
+                    <p class="muted" style="font-size:13.5px;">Bugünkü Ay evresine uygun kısa bir ritüel ve nefes egzersizi.</p>
+                </a>
+
+                <a href="/melek-sayilari" class="card feature-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <div class="illust-tile"><img src="/images/tile-ai-guide.png" alt="Melek Sayıları"/></div>
+                        <span class="eyebrow">REHBER</span>
+                    </div>
+                    <h3 style="font-size:17px;">Melek Sayıları</h3>
+                    <p class="muted" style="font-size:13.5px;">111, 222, 777 gibi sık gördüğün sayılar ne anlama geliyor?</p>
+                </a>
             </div>
-        </div>
+        </section>
+
     </div>
-</div>
+</main>
 
-<div class="footer">
-    Luminalis &copy; 2026 — Astroloji, Günlük Burç Yorumları ve Doğum Haritası Platformu
-</div>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 
+<script>
+const L = window.Luminalis;
+const profile = L.getProfile();
+let activeSign = profile.sunSign || "taurus";
+let currentMoonName = "Ay Evresi";
+let currentMoonElement = null;
+
+// Doğum bilgisi kayıtlıysa üstte burcu göster (isim sunucudan, sadece giriş yapınca gelir)
+if (profile.isCustom) {
+    document.getElementById("heroPersonalTag").textContent = `${L.signById(activeSign).name.toLocaleUpperCase("tr-TR")} BURCU`;
+}
+
+// Giriş yapıldıysa doğum bilgisini hesaptan al, geldiyse sayfayı yenile
+L.syncAccount().then(yenilendi => { if (yenilendi) location.reload(); });
+
+function renderDailyCardUI() {
+    const st = L.getDailyCardState(activeSign);
+    document.getElementById("streakPill").textContent = `Seri: ${st.streakCount} gün`;
+    if (st.drawnToday) {
+        document.getElementById("dailyCardTitle").textContent = `${st.card.name} · ${st.card.theme}`;
+        document.getElementById("dailyCardBody").innerHTML = `
+            <p style="font-size:15px;font-weight:700;color:var(--navy);">“${st.card.affirmation}”</p>
+            <p class="muted" style="font-size:13.5px;">Öneri: ${st.card.tip}</p>`;
+        const btn = document.getElementById("drawDailyCardBtn");
+        btn.textContent = "Bugünkü kart açıldı";
+        btn.disabled = true;
+    }
+}
+
+function revealDailyCard() {
+    const newStreak = L.markDailyCardDrawn();
+    renderDailyCardUI();
+    document.getElementById("streakPill").textContent = `Seri: ${newStreak} gün`;
+}
+
+function renderMoodUI() {
+    const logs = L.getMoodLogs();
+    const today = L.todayKey();
+    const todayLog = logs.find(x => x.date === today);
+    const box = document.getElementById("moodStatus");
+    if (todayLog) {
+        box.innerHTML = `Bugünkü kaydın: <strong>${todayLog.mood}</strong> (${todayLog.moonPhase}). Toplam <strong>${logs.length}</strong> kayıt.`;
+        document.querySelectorAll("#moodButtons .chip").forEach(btn => {
+            btn.classList.toggle("active", btn.textContent.trim() === todayLog.mood);
+        });
+    }
+}
+
+function logMood(mood) {
+    L.saveMoodLog(mood, currentMoonName);
+    renderMoodUI();
+}
+
+async function loadSky() {
+    try {
+        const res = await fetch("/api/astrology/planetary-positions");
+        const data = await res.json();
+        const strip = document.getElementById("liveSkyStrip");
+        const planets = (data.planets || []).slice(0, 4);
+        strip.innerHTML = planets.map(p =>
+            `<span class="sky-pill">${p.name}: ${p.formatted}${p.isRetrograde ? ' (R)' : ''}</span>`
+        ).join("");
+        const moonP = (data.planets || []).find(p => p.id === "moon");
+        if (moonP) currentMoonElement = moonP.element;
+        if (data.moonPhase) {
+            currentMoonName = data.moonPhase.name;
+            document.getElementById("heroMoonName").textContent =
+                `${data.moonPhase.name} · %${data.moonPhase.illumination} Aydınlık`;
+        }
+        renderFlowAndDos();
+    } catch (e) {
+        document.getElementById("liveSkyStrip").innerHTML = `<span class="sky-pill">Gezegen konumları şu an yüklenemedi</span>`;
+    }
+}
+
+function renderFlowAndDos() {
+    const data = L.getDailyFlowAndDos(activeSign, currentMoonElement);
+    document.getElementById("dosList").innerHTML = data.dos.map(x => `<li>${x}</li>`).join("");
+    document.getElementById("dontsList").innerHTML = data.donts.map(x => `<li>${x}</li>`).join("");
+    document.getElementById("dayFlowBox").innerHTML = data.flow.map(f => `
+        <div class="card-soft" style="padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                <strong>${f.slot} <span class="muted" style="font-weight:500;font-size:12px;">(${f.hours})</span></strong>
+                <span class="pill">%${f.score}</span>
+            </div>
+            <div class="bar-track" style="margin-bottom:6px;"><div class="bar-fill" style="width:${f.score}%"></div></div>
+            <div class="muted" style="font-size:12.5px;">${f.note}</div>
+        </div>`).join("");
+}
+
+function renderChips() {
+    const wrap = document.getElementById("homeZodiacChips");
+    wrap.innerHTML = L.SIGNS.map(s =>
+        `<button type="button" class="chip ${s.id === activeSign ? 'active' : ''}" onclick="selectSign('${s.id}')">${s.name}</button>`
+    ).join("");
+}
+
+async function selectSign(signId) {
+    activeSign = signId;
+    renderChips();
+    renderFlowAndDos();
+    const sObj = L.signById(signId);
+    document.getElementById("horoEyebrow").textContent = `${sObj.name.toLocaleUpperCase("tr-TR")} · GÜNLÜK ÖZET`;
+    document.getElementById("horoText").textContent = "Yorum yükleniyor...";
+    document.getElementById("horoMoreLink").href = `/burclar?burc=${encodeURIComponent(sObj.name)}`;
+
+    try {
+        const res = await fetch(`/api/astrology/horoscope?sign=${signId}&period=daily`);
+        const d = await res.json();
+        document.getElementById("horoScore").textContent = d.overallScore ?? "--";
+        document.getElementById("horoMood").textContent = d.mood || "Dengeli";
+        document.getElementById("horoText").textContent = d.general || "";
+        document.getElementById("horoLuckyNum").textContent = `Uğurlu Sayı: ${d.luckyNumber ?? "—"}`;
+        document.getElementById("horoLuckyColor").textContent = `Renk: ${d.luckyColor ?? "—"}`;
+    } catch (e) {
+        document.getElementById("horoText").textContent = "Yorum şu an yüklenemedi, lütfen tekrar dene.";
+    }
+}
+
+renderDailyCardUI();
+renderMoodUI();
+loadSky();
+selectSign(activeSign);
+</script>
 </body>
 </html>
