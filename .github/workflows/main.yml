@@ -1,0 +1,83 @@
+# Hafta 12: git push -> GitHub Actions -> Compile (Maven) -> JAR -> scp -> ssh -> EC2
+name: Luminalis CI/CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # Actions sayfasindan elle de baslatilabilir
+
+permissions:
+  contents: read
+
+# Arka arkaya push yapilirsa yayinlamalar sirayla calisir
+concurrency:
+  group: luminalis-yayin
+  cancel-in-progress: false
+
+jobs:
+  # 1) Kodu derler ve JAR dosyasini uretir
+  build:
+    name: Derle (Maven + JAR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Kodu GitHub'dan al
+        uses: actions/checkout@v7
+
+      - name: Java 21 kur
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile (Maven)
+        run: mvn -B -ntp clean compile
+
+      - name: JAR olustur
+        run: mvn -B -ntp -DskipTests package
+
+      - name: JAR dosyasini sonraki adima aktar
+        uses: actions/upload-artifact@v7
+        with:
+          name: luminalis-jar
+          path: target/luminalis-backend-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 3
+
+  # 2) JAR'i AWS sunucusuna kopyalar ve siteyi yeniden baslatir
+  deploy:
+    name: Yayinla (scp + ssh)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      EC2_USER: ${{ secrets.EC2_USER }}
+      EC2_HOST_FINGERPRINT: ${{ secrets.EC2_HOST_FINGERPRINT }}
+    steps:
+      - name: Yayinlama betigini al
+        uses: actions/checkout@v7
+
+      - name: JAR dosyasini al
+        uses: actions/download-artifact@v8
+        with:
+          name: luminalis-jar
+
+      - name: SSH baglantisini hazirla
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: bash .github/scripts/ssh-hazirla.sh
+
+      - name: scp - JAR'i sunucuya kopyala
+        run: scp luminalis-backend-1.0.0.jar ec2:/opt/luminalis/yeni.jar
+
+      - name: ssh - siteyi yeni surumle baslat
+        run: ssh ec2 'bash -s' < .github/scripts/yayinla.sh
+
+      - name: Canli siteyi kontrol et
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors https://luminalis.pro/api/health
+
+      - name: SSH anahtarini sil
+        if: always()
+        run: rm -f ~/.ssh/ec2.pem
