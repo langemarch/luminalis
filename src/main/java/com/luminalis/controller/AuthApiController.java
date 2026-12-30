@@ -4,8 +4,10 @@ import com.luminalis.config.JwtUtil;
 import com.luminalis.entity.Kullanici;
 import com.luminalis.repository.KullaniciRepository;
 import com.luminalis.service.DogumBilgisiServis;
+import com.luminalis.service.GoogleServis;
 import com.luminalis.service.KullaniciDetayServis;
 import com.luminalis.service.KullaniciServis;
+import com.luminalis.service.SifreServis;
 import com.luminalis.service.YapayZekaServis;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +31,8 @@ public class AuthApiController {
     private final JwtUtil jwtUtil;
     private final DogumBilgisiServis dogumBilgisiServis;
     private final YapayZekaServis yapayZekaServis;
+    private final SifreServis sifreServis;
+    private final GoogleServis googleServis;
 
     public AuthApiController(
             KullaniciServis kullaniciServis,
@@ -37,7 +41,9 @@ public class AuthApiController {
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
             DogumBilgisiServis dogumBilgisiServis,
-            YapayZekaServis yapayZekaServis
+            YapayZekaServis yapayZekaServis,
+            SifreServis sifreServis,
+            GoogleServis googleServis
     ) {
         this.kullaniciServis = kullaniciServis;
         this.kullaniciRepository = kullaniciRepository;
@@ -46,6 +52,8 @@ public class AuthApiController {
         this.jwtUtil = jwtUtil;
         this.dogumBilgisiServis = dogumBilgisiServis;
         this.yapayZekaServis = yapayZekaServis;
+        this.sifreServis = sifreServis;
+        this.googleServis = googleServis;
     }
 
     @GetMapping("/health")
@@ -108,12 +116,81 @@ public class AuthApiController {
         String rt = String.valueOf(req.getOrDefault("refreshToken", ""));
         try {
             String email = jwtUtil.extractRefreshEmail(rt);
+            if (!detayServis.oturumGecerli(email, jwtUtil.extractIssuedAt(rt))) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("detail", "Oturum süresi doldu."));
+            }
             Kullanici k = kullaniciServis.findByEmail(email);
             String newToken = jwtUtil.createAccessToken(k.getEmail(), k.getRol());
             return ResponseEntity.ok(Map.of("token", newToken, "refreshToken", jwtUtil.createRefreshToken(k.getEmail())));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("detail", "Oturum süresi doldu."));
         }
+    }
+
+    /** Uygulama hangi düğmeleri göstereceğini buradan öğrenir. */
+    @GetMapping("/auth/options")
+    public Map<String, Object> options() {
+        return Map.of("google", googleServis.acik(), "passwordReset", sifreServis.sifirlamaAcik(), "changePassword", true);
+    }
+
+    @PostMapping("/auth/change-password")
+    public ResponseEntity<?> changePassword(@RequestBody Map<String, Object> req, Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("detail", "Oturum gerekli."));
+        }
+        try {
+            return oturumCevabi(sifreServis.degistir(principal.getName(), metin(req, "currentPassword"), metin(req, "newPassword")));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("detail", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/auth/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, Object> req) {
+        if (!sifreServis.sifirlamaAcik()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("detail", "E-posta gönderimi şu an kapalı."));
+        }
+        sifreServis.kodGonder(metin(req, "email"));
+        return ResponseEntity.ok(Map.of("message", "Bu adresle bir hesap varsa kodu gönderdik."));
+    }
+
+    @PostMapping("/auth/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, Object> req) {
+        try {
+            sifreServis.sifirla(metin(req, "email"), metin(req, "code"), metin(req, "newPassword"));
+            return ResponseEntity.ok(Map.of("ok", true));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("detail", e.getMessage()));
+        }
+    }
+
+    /** Google girişinin son adımı: mobil uygulama tek kullanımlık bileti oturum anahtarına çevirir. */
+    @PostMapping("/auth/google")
+    public ResponseEntity<?> google(@RequestBody Map<String, Object> req) {
+        try {
+            GoogleServis.BiletSonucu b = googleServis.biletKullan(metin(req, "ticket"), metin(req, "verifier"));
+            Map<String, Object> cevap = oturum(kullaniciServis.findByEmail(b.email()));
+            cevap.put("oldPasswordClosed", b.eskiSifreKapandi());
+            return ResponseEntity.ok(cevap);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("detail", e.getMessage()));
+        }
+    }
+
+    private static String metin(Map<String, Object> req, String ad) {
+        return req.get(ad) == null ? "" : String.valueOf(req.get(ad));
+    }
+
+    private Map<String, Object> oturum(Kullanici k) {
+        Map<String, Object> cevap = new HashMap<>();
+        cevap.put("token", jwtUtil.createAccessToken(k.getEmail(), k.getRol()));
+        cevap.put("refreshToken", jwtUtil.createRefreshToken(k.getEmail()));
+        cevap.put("user", toUserDto(k));
+        return cevap;
+    }
+
+    private ResponseEntity<?> oturumCevabi(Kullanici k) {
+        return ResponseEntity.ok(oturum(k));
     }
 
     @GetMapping("/auth/me")
@@ -180,6 +257,7 @@ public class AuthApiController {
         dto.put("isPremium", Boolean.TRUE.equals(k.getPremium()));
         dto.put("credits", k.getKrediBakiyesi());
         dto.put("theme", "light");
+        dto.put("hasPassword", k.sifresiVar());
         dto.put("birthInfo", dogumBilgisiServis.oku(k));
         dto.put("createdAt", k.getOlusturmaZamani() != null ? k.getOlusturmaZamani().toString() : "");
         return dto;

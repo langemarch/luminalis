@@ -82,6 +82,28 @@
             </form>
         </div>
 
+        <!-- Şifre değiştirme: yalnızca giriş yapanlara görünür -->
+        <div class="card" id="sifreKarti" style="display:none;">
+            <p class="eyebrow" style="margin-bottom:6px;">ŞİFREN</p>
+            <p class="muted" id="sifreYok" style="font-size:13.5px;display:none;">Bu hesaba Google ile giriyorsun, ayrı bir şifren yok.</p>
+            <form id="sifreFormu" onsubmit="sifreDegistir(event)">
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="eskiSifre">Şu Anki Şifren</label>
+                        <input id="eskiSifre" type="password" class="input" autocomplete="current-password" required/>
+                    </div>
+                    <div class="field">
+                        <label for="yeniSifre">Yeni Şifren</label>
+                        <input id="yeniSifre" type="password" class="input" minlength="6" autocomplete="new-password" required/>
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                    <button type="submit" class="btn">Şifreyi Değiştir</button>
+                    <span id="sifreMsg" role="status" style="font-size:13.5px;font-weight:700;"></span>
+                </div>
+            </form>
+        </div>
+
         <!-- Ruh hali ve kısayollar -->
         <div class="grid-2">
             <div class="card" style="display:flex;flex-direction:column;gap:12px;">
@@ -122,6 +144,9 @@ async function syncServerAccount() {
             const meRes = await fetch("/api/auth/me");
             if (meRes.ok) {
                 const me = await meRes.json();
+                document.getElementById("sifreKarti").style.display = "block";
+                document.getElementById("sifreYok").style.display = me.hasPassword ? "none" : "block";
+                document.getElementById("sifreFormu").style.display = me.hasPassword ? "block" : "none";
                 const bi = me.birthInfo || {};
                 if (bi.date || me.name) {
                     L.saveProfile({
@@ -138,6 +163,28 @@ async function syncServerAccount() {
             document.getElementById("loginSyncBtn").style.display = "inline-flex";
         }
     } catch (e) {}
+}
+
+async function sifreDegistir(ev) {
+    ev.preventDefault();
+    const msg = document.getElementById("sifreMsg");
+    let tamam = false, yazi = "Şifre değiştirilemedi. Tekrar dene.";
+    try {
+        const res = await fetch("/api/auth/change-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                currentPassword: document.getElementById("eskiSifre").value,
+                newPassword: document.getElementById("yeniSifre").value
+            })
+        });
+        tamam = res.ok;
+        const d = await res.json();
+        yazi = tamam ? "Şifren değişti." : (d.detail || yazi);
+    } catch (e) {}
+    msg.style.color = tamam ? "var(--emerald)" : "#B42318";
+    msg.textContent = yazi;
+    if (tamam) ev.target.reset();
 }
 
 async function claimBonus() {

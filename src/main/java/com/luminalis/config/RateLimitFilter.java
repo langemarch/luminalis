@@ -23,7 +23,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final int DAKIKA_LIMITI = 20;
     private static final int HESAP_LIMITI = 15;
     private static final Set<String> HESAP_YOLLARI = Set.of(
-            "/api/auth/login", "/api/auth/register", "/login", "/kayit", "/api/friends/add");
+            "/api/auth/login", "/api/auth/register", "/login", "/kayit", "/api/friends/add",
+            "/api/auth/change-password", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/google",
+            "/sifremi-unuttum", "/sifre-sifirla");
     private static final long PENCERE_MS = 60_000L;
 
     private static class Pencere {

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Şifremi Unuttum')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('login')}"></header>
+
+<main class="page-main">
+    <div class="container" style="max-width:440px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:18px;padding:28px;">
+            <h1 style="font-size:24px;font-weight:800;text-align:center;">Şifremi Unuttum</h1>
+            <p class="muted" style="font-size:13.5px;text-align:center;">Hesabının e-posta adresini yaz, sana 6 haneli bir kod gönderelim.</p>
+            <form th:action="@{/sifremi-unuttum}" method="post">
+                <div class="field">
+                    <label for="email">E-posta Adresi</label>
+                    <input type="email" id="email" name="email" class="input" placeholder="ornek@eposta.com" autocomplete="email" required/>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">Kod Gönder</button>
+            </form>
+            <p style="text-align:center;font-size:13.5px;"><a href="/login" style="color:var(--navy);font-weight:700;">Giriş sayfasına dön</a></p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.Locale;
 
 @Service
@@ -28,5 +29,12 @@ public class KullaniciDetayServis implements UserDetailsService {
                 .password(k.getSifre())
                 .roles(rol)
                 .build();
+    }
+
+    /** Oturum anahtarı, şifre son değiştiğinden beri mi verilmiş? */
+    public boolean oturumGecerli(String email, Date verilis) {
+        return kullaniciRepository.findByEmail(email.toLowerCase(Locale.ROOT).strip())
+                .map(k -> k.getOturumBaslangici() == null || verilis.toInstant().getEpochSecond() >= k.getOturumBaslangici())
+                .orElse(false);
     }
 }

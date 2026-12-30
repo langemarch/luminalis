@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yeni Şifre')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('login')}"></header>
+
+<main class="page-main">
+    <div class="container" style="max-width:440px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:18px;padding:28px;">
+            <h1 style="font-size:24px;font-weight:800;text-align:center;">Yeni Şifre Belirle</h1>
+            <p class="muted" style="font-size:13.5px;text-align:center;">
+                <strong th:text="${email}"></strong> adresiyle bir hesap varsa kodu gönderdik. Gelen kutunda yoksa istenmeyen klasörüne bak.
+            </p>
+            <div th:if="${hata != null}" class="alert alert-err" th:text="${hata}"></div>
+            <form th:action="@{/sifre-sifirla}" method="post">
+                <input type="hidden" name="email" th:value="${email}"/>
+                <div class="field">
+                    <label for="kod">6 Haneli Kod</label>
+                    <input type="text" id="kod" name="kod" class="input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required/>
+                </div>
+                <div class="field">
+                    <label for="sifre">Yeni Şifre</label>
+                    <input type="password" id="sifre" name="sifre" class="input" minlength="6" autocomplete="new-password" required/>
+                </div>
+                <button type="submit" class="btn" style="width:100%;">Şifreyi Yenile</button>
+            </form>
+            <p class="muted" style="text-align:center;font-size:13.5px;">Kod gelmedi mi? <a href="/sifremi-unuttum" style="color:var(--navy);font-weight:700;">Tekrar iste</a></p>
+            <p style="text-align:center;font-size:13.5px;"><a href="/login" style="color:var(--navy);font-weight:700;">Giriş sayfasına dön</a></p>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

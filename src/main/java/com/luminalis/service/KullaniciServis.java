@@ -7,8 +7,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -30,6 +33,7 @@ public class KullaniciServis {
     private final OdemeIslemiRepository odemeIslemiRepository;
     private final ArkadaslikRepository arkadaslikRepository;
     private final AiIcerikRaporuRepository icerikRaporuRepository;
+    private final SifreKoduRepository sifreKoduRepository;
     private final PasswordEncoder passwordEncoder;
 
     public KullaniciServis(
@@ -44,6 +48,7 @@ public class KullaniciServis {
             OdemeIslemiRepository odemeIslemiRepository,
             ArkadaslikRepository arkadaslikRepository,
             AiIcerikRaporuRepository icerikRaporuRepository,
+            SifreKoduRepository sifreKoduRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.kullaniciRepository = kullaniciRepository;
@@ -57,6 +62,7 @@ public class KullaniciServis {
         this.odemeIslemiRepository = odemeIslemiRepository;
         this.arkadaslikRepository = arkadaslikRepository;
         this.icerikRaporuRepository = icerikRaporuRepository;
+        this.sifreKoduRepository = sifreKoduRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -65,15 +71,68 @@ public class KullaniciServis {
         return raw.replace("<", "").replace(">", "").strip();
     }
 
+    public static void sifreKontrol(String hamSifre) {
+        if (hamSifre == null || hamSifre.length() < 6) {
+            throw new IllegalArgumentException("Şifre en az 6 karakter olmalı.");
+        }
+        if (hamSifre.getBytes(StandardCharsets.UTF_8).length > 72) { // BCrypt sınırı
+            throw new IllegalArgumentException("Şifre çok uzun.");
+        }
+    }
+
+    /** Yeni şifreyi yazar ve daha önce açılmış mobil oturumları geçersiz kılar. */
+    public Kullanici sifreYaz(Kullanici k, String yeniSifre) {
+        sifreKontrol(yeniSifre);
+        k.setSifre(passwordEncoder.encode(yeniSifre));
+        k.setSifreVar(true);
+        k.setOturumBaslangici(Instant.now().getEpochSecond());
+        return kullaniciRepository.save(k);
+    }
+
+    /**
+     * Google'ın doğruladığı kişiyi bulur, yoksa hesap açar.
+     * Aynı e-postayla şifreli bir hesap varsa ona bağlanır. O e-posta daha önce hiç doğrulanmadıysa
+     * hesabı başkası açmış olabilir; bu yüzden eski şifre ve eski oturumlar kapatılır.
+     */
+    @Transactional
+    public GoogleGirisi googleIleGiris(String googleId, String email, String adSoyad) {
+        Kullanici k = kullaniciRepository.findByGoogleId(googleId).orElse(null);
+        if (k != null) return new GoogleGirisi(k, false);
+
+        String normEmail = email.toLowerCase(Locale.ROOT).strip();
+        k = kullaniciRepository.findByEmail(normEmail).orElse(null);
+        boolean eskiSifreKapandi = false;
+        if (k == null) {
+            k = new Kullanici();
+            k.setEmail(normEmail);
+            k.setAdSoyad(temizMetin(adSoyad));
+            k.setRol("USER");
+            k.setSifreVar(false);
+            k.setSifre(passwordEncoder.encode(UUID.randomUUID().toString()));
+        } else if ("ADMIN".equalsIgnoreCase(k.getRol())) {
+            throw new IllegalArgumentException("Yönetici hesabına şifreyle girilir.");
+        } else if (k.getGoogleId() != null) {
+            throw new IllegalArgumentException("Bu e-posta başka bir Google hesabına bağlı.");
+        } else if (!k.epostasiDogrulandi()) {
+            k.setSifre(passwordEncoder.encode(UUID.randomUUID().toString()));
+            k.setSifreVar(false);
+            k.setOturumBaslangici(Instant.now().getEpochSecond());
+            eskiSifreKapandi = true;
+        }
+        k.setGoogleId(googleId);
+        k.setEpostaDogrulandi(true);
+        return new GoogleGirisi(kullaniciRepository.save(k), eskiSifreKapandi);
+    }
+
+    public record GoogleGirisi(Kullanici kullanici, boolean eskiSifreKapandi) {}
+
     @Transactional
     public Kullanici kaydet(String email, String adSoyad, String hamSifre) {
         String normEmail = email.toLowerCase(Locale.ROOT).strip();
         if (normEmail.length() > 254 || !EPOSTA.matcher(normEmail).matches()) {
             throw new IllegalArgumentException("Geçerli bir e-posta adresi girin.");
         }
-        if (hamSifre == null || hamSifre.length() < 6) {
-            throw new IllegalArgumentException("Şifre en az 6 karakter olmalı.");
-        }
+        sifreKontrol(hamSifre);
         if (kullaniciRepository.existsByEmail(normEmail)) {
             throw new IllegalArgumentException("Bu e-posta adresi zaten kayıtlı.");
         }
@@ -122,6 +181,7 @@ public class KullaniciServis {
         raporRepository.deleteAll(raporlar);
         odemeIslemiRepository.deleteByKullanici(k);
         arkadaslikRepository.kullanicininTumunuSil(k.getId());
+        sifreKoduRepository.deleteByKullanici(k);
         icerikRaporuRepository.deleteByReporterEmail(k.getEmail());
 
         kullaniciRepository.delete(k);

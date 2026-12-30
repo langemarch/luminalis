@@ -24,7 +24,7 @@ import java.util.List;
 public class GuvenlikAyar implements WebMvcConfigurer {
 
     public static final String[] PERMIT_ALL = {
-            "/", "/anasayfa", "/login", "/kayit", "/app", "/app/**",
+            "/", "/anasayfa", "/login", "/kayit", "/sifremi-unuttum", "/sifre-sifirla", "/giris/google", "/giris/google/donus", "/app", "/app/**",
             "/burclar", "/dogum-haritasi", "/fal", "/fal/**", "/uyum", "/danisman",
             "/kesfet", "/kozmik-takvim", "/gunes-donusu", "/yasam-donguleri",
             "/enerji-profili", "/numeroloji", "/ritueller", "/melek-sayilari",

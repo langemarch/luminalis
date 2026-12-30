@@ -38,7 +38,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = authHeader.substring(7).trim();
             try {
                 String email = jwtUtil.extractEmail(token);
-                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                if (email != null && SecurityContextHolder.getContext().getAuthentication() == null
+                        && kullaniciDetayServis.oturumGecerli(email, jwtUtil.extractIssuedAt(token))) {
                     UserDetails userDetails = kullaniciDetayServis.loadUserByUsername(email);
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities()

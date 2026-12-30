@@ -79,6 +79,11 @@ public class JwtUtil {
         return claims.getSubject();
     }
 
+    /** Anahtarın verildiği an. */
+    public Date extractIssuedAt(String token) {
+        return parse(token).getIssuedAt();
+    }
+
     private Claims parse(String token) {
         return Jwts.parser()
                 .verifyWith(key)

@@ -30,6 +30,18 @@ public class Kullanici {
     private String sonGunlukKrediTarihi = "";
     private LocalDateTime olusturmaZamani = LocalDateTime.now();
 
+    /** Google ile giriş yapanlarda Google'ın verdiği değişmeyen kullanıcı numarası. */
+    @JsonIgnore
+    @Column(unique = true)
+    private String googleId;
+
+    /** Yalnızca Google ile açılan hesapta false olur; eski kayıtlarda boş (null) ise şifre vardır. */
+    private Boolean sifreVar = true;
+    private Boolean epostaDogrulandi = false;
+
+    /** Bu saniyeden önce verilmiş oturum anahtarları geçersizdir (şifre değişince güncellenir). */
+    private Long oturumBaslangici;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getEmail() { return email; }
@@ -48,6 +60,14 @@ public class Kullanici {
     public void setKrediBakiyesi(Integer krediBakiyesi) { this.krediBakiyesi = krediBakiyesi; }
     public String getSonGunlukKrediTarihi() { return sonGunlukKrediTarihi != null ? sonGunlukKrediTarihi : ""; }
     public void setSonGunlukKrediTarihi(String sonGunlukKrediTarihi) { this.sonGunlukKrediTarihi = sonGunlukKrediTarihi; }
+    public String getGoogleId() { return googleId; }
+    public void setGoogleId(String googleId) { this.googleId = googleId; }
+    public boolean sifresiVar() { return !Boolean.FALSE.equals(sifreVar); }
+    public void setSifreVar(Boolean sifreVar) { this.sifreVar = sifreVar; }
+    public boolean epostasiDogrulandi() { return Boolean.TRUE.equals(epostaDogrulandi); }
+    public void setEpostaDogrulandi(Boolean epostaDogrulandi) { this.epostaDogrulandi = epostaDogrulandi; }
+    public Long getOturumBaslangici() { return oturumBaslangici; }
+    public void setOturumBaslangici(Long oturumBaslangici) { this.oturumBaslangici = oturumBaslangici; }
     public LocalDateTime getOlusturmaZamani() { return olusturmaZamani; }
     public void setOlusturmaZamani(LocalDateTime olusturmaZamani) { this.olusturmaZamani = olusturmaZamani; }
 }
